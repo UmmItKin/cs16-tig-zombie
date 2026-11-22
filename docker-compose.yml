@@ -1,0 +1,22 @@
+services:
+  tig-cs16:
+    build:
+      context: .
+      # ZP 5.0 patched base comes from local zips (zp_plugin_50_patched.zip,
+      # zp_resources.zip) in the repo root — fetched separately because
+      # forums.alliedmods.net is Cloudflare-protected. See README.
+      args:
+        MAP: de_dust2
+        MAXPLAYERS: "32"
+    image: tig-cs16:latest
+    container_name: tig-cs16
+    ports:
+      - "27015:27015/udp"
+      - "27015:27015/tcp"
+    environment:
+      MAP: de_dust2
+      MAXPLAYERS: "32"
+      SV_LAN: "1"        # set 0 + -insecure stays; add +ip / port forwarding for internet play
+    tty: true            # HLDS needs an interactive console
+    stdin_open: true
+    restart: unless-stopped
