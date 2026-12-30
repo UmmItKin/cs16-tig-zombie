@@ -121,10 +121,10 @@ public fw_KnifeSecondary_Post(ent)
 		end[i] = origin[i] + dir[i]
 
 	new tr = create_tr2()
-	engfunc(EngFunc_TraceLine, origin, end, DONT_IGNORE_MONSTERS, id, tr)
+	// As wide as the knife itself: a thin line slips past slim zombie models
+	engfunc(EngFunc_TraceHull, origin, end, DONT_IGNORE_MONSTERS, HULL_HEAD, id, tr)
 
-	new hit
-	get_tr2(tr, TR_pHit, hit)
+	new hit = get_tr2(tr, TR_pHit)
 	free_tr2(tr)
 
 	if (is_user_alive(hit) && zp_core_is_zombie(hit))
