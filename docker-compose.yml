@@ -14,6 +14,8 @@ services:
       SV_LAN: "1"        # set 0 + -insecure stays; add +ip / port forwarding for internet play
       # Must be reachable by players: set HOST_IP in .env to this machine's LAN/public IP.
       FASTDL_URL: "http://${HOST_IP:-127.0.0.1}:8080/"
+    volumes:
+      - tig-vault:/vault # SP, levels and the 1 hour potion
     tty: true            # HLDS needs an interactive console
     stdin_open: true
     restart: unless-stopped
@@ -27,3 +29,6 @@ services:
     ports:
       - "8080:80"
     restart: unless-stopped
+
+volumes:
+  tig-vault:

@@ -20,8 +20,15 @@
 #define HUNTER_CLIMB_SPEED 250.0  // guess
 #define HUNTER_WALL_RANGE 32.0    // guess
 
+new const SOUND_LEAP[] = "zombie_plague/TIG_SOUND/hunter_leap.wav"
+
 new g_zclass_hunter
 new g_jumped[33]
+
+public plugin_precache()
+{
+	precache_sound(SOUND_LEAP)
+}
 
 public plugin_init()
 {
@@ -89,6 +96,7 @@ public fw_PostThink(id)
 		vel[2] = HUNTER_JUMP_SPEED
 		set_pev(id, pev_velocity, vel)
 		g_jumped[id] = 0
+		emit_sound(id, CHAN_VOICE, SOUND_LEAP, 1.0, ATTN_NORM, 0, PITCH_NORM)
 	}
 	else if ((pev(id, pev_button) & IN_JUMP) && !(pev(id, pev_flags) & FL_ONGROUND) && wall_ahead(id))
 	{

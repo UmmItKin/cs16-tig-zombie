@@ -114,7 +114,7 @@ public plugin_init()
 	cvar_grenade_frost_duration = register_cvar("zp_grenade_frost_duration", "3")
 	cvar_grenade_frost_hudicon = register_cvar("zp_grenade_frost_hudicon", "1")
 	
-	g_Forwards[FW_USER_FREEZE_PRE] = CreateMultiForward("zp_fw_grenade_frost_pre", ET_CONTINUE, FP_CELL)
+	g_Forwards[FW_USER_FREEZE_PRE] = CreateMultiForward("zp_fw_grenade_frost_pre", ET_CONTINUE, FP_CELL, FP_CELL) // TIG: second cell is the thrower, 0 if unknown
 	g_Forwards[FW_USER_UNFROZEN] = CreateMultiForward("zp_fw_grenade_frost_unfreeze", ET_IGNORE, FP_CELL)
 }
 
@@ -438,21 +438,21 @@ frost_explode(ent)
 		if (!is_user_alive(victim) || !zp_core_is_zombie(victim))
 			continue;
 		
-		set_freeze(victim)
+		set_freeze(victim, pev(ent, pev_owner))
 	}
 	
 	// Get rid of the grenade
 	engfunc(EngFunc_RemoveEntity, ent)
 }
 
-set_freeze(victim)
+set_freeze(victim, attacker = 0)
 {
 	// Already frozen
 	if (flag_get(g_IsFrozen, victim))
 		return false;
 	
 	// Allow other plugins to decide whether player should be frozen or not
-	ExecuteForward(g_Forwards[FW_USER_FREEZE_PRE], g_ForwardResult, victim)
+	ExecuteForward(g_Forwards[FW_USER_FREEZE_PRE], g_ForwardResult, victim, attacker)
 	if (g_ForwardResult >= PLUGIN_HANDLED)
 	{
 		// Get player's origin

@@ -6,7 +6,8 @@
 
 	Humans earn SP (ability points) from damage dealt to zombies, and EXP and
 	levels from zombie kills, as shown in the reference trailer. SP buys ATK
-	(/upgrade), a timed strong potion (/potion) and 999 AP (/armor).
+	(/upgrade), a timed strong potion (/potion) and 999 AP (/armor), or all of
+	them from the /shop menu. Progress is saved in data/vault/tig_sp.vault.
 	Items marked guess are guesses, see TODO.md.
 
 ================================================================================*/
@@ -14,7 +15,10 @@
 #include <amxmodx>
 #include <fun>
 #include <hamsandwich>
+#include <nvault>
 #include <zp50_core>
+
+native tig_poison_cure(id) // zp50_gvirus_monster
 
 // Values from the trailer. Lines marked guess are not in the trailer.
 #define SP_DAMAGE 300.0      // trailer
@@ -29,7 +33,6 @@
 #define POTION_MULT 1.5      // guess
 #define ARMOR_COST 50        // guess
 
-// ponytail: all state lives in memory and resets on disconnect. Save to a file when it must persist.
 new Float:g_damage[33]
 new g_sp[33]
 new g_exp[33]
@@ -37,6 +40,7 @@ new g_level[33]
 new g_atk[33]
 new g_potion_until[33]
 new g_victim_hp
+new g_vault, g_key[33][48]
 
 new cvar_vip_flag
 new g_hud_popup, g_hud_status
@@ -51,23 +55,61 @@ public plugin_init()
 	RegisterHam(Ham_Killed, "player", "fw_Killed_Pre")
 
 	register_clcmd("say /vip", "cmd_vip")
+	register_clcmd("say /shop", "cmd_shop")
 	register_clcmd("say /upgrade", "cmd_upgrade")
 	register_clcmd("say /potion", "cmd_potion")
 	register_clcmd("say /armor", "cmd_armor")
 
 	cvar_vip_flag = register_cvar("zp_sp_vip_flag", "t") // guess: VIP flag, set it to your server's flag
 
+	g_vault = nvault_open("tig_sp")
 	g_hud_popup = CreateHudSyncObj()
 	g_hud_status = CreateHudSyncObj()
 }
 
+public plugin_end()
+{
+	nvault_close(g_vault)
+}
+
+// The 1 hour potion has to outlive a map change, so everything is saved on disconnect
 public client_putinserver(id)
 {
 	reset_player(id)
+	g_key[id][0] = 0
+	if (is_user_bot(id) || is_user_hltv(id))
+		return
+
+	// ponytail: on a LAN server everybody has the same Steam ID, so the name is the key and can be borrowed. Fine for LAN.
+	get_user_authid(id, g_key[id], charsmax(g_key[]))
+	if (containi(g_key[id], "_LAN") != -1 || containi(g_key[id], "PENDING") != -1)
+	{
+		new name[32]
+		get_user_name(id, name, charsmax(name))
+		formatex(g_key[id], charsmax(g_key[]), "name:%s", name)
+	}
+
+	new data[64], time, part[5][12]
+	if (!nvault_lookup(g_vault, g_key[id], data, charsmax(data), time))
+		return
+
+	parse(data, part[0], 11, part[1], 11, part[2], 11, part[3], 11, part[4], 11)
+	g_sp[id] = str_to_num(part[0])
+	g_exp[id] = str_to_num(part[1])
+	g_level[id] = max(str_to_num(part[2]), 1)
+	g_atk[id] = str_to_num(part[3])
+	g_potion_until[id] = str_to_num(part[4])
 }
 
 public client_disconnected(id)
 {
+	if (g_key[id][0])
+	{
+		new data[64]
+		formatex(data, charsmax(data), "%d %d %d %d %d", g_sp[id], g_exp[id], g_level[id], g_atk[id], g_potion_until[id])
+		nvault_set(g_vault, g_key[id], data)
+		g_key[id][0] = 0
+	}
 	reset_player(id)
 }
 
@@ -188,6 +230,37 @@ shop_announce(id, const item[])
 	client_print(0, print_chat, "[商城] %s 購買了 %s", name, item)
 }
 
+public cmd_shop(id)
+{
+	new text[96], left = max(g_potion_until[id] - get_systime(), 0)
+	formatex(text, charsmax(text), "\y[商城]\w SP: %d", g_sp[id])
+	new menu = menu_create(text, "shop_pick")
+
+	formatex(text, charsmax(text), "ATK +%d%% \y%d SP", UPGRADE_ATK, UPGRADE_COST)
+	menu_additem(menu, text)
+	formatex(text, charsmax(text), "強力聚水 (1小時) \y%d SP", POTION_COST)
+	if (left)
+		format(text, charsmax(text), "%s \r剩餘 %d 分鐘", text, (left + 59) / 60)
+	menu_additem(menu, text)
+	formatex(text, charsmax(text), "重回 %d AP 並解除中毒 \y%d SP", ARMOR_TARGET, ARMOR_COST)
+	menu_additem(menu, text)
+
+	menu_display(id, menu)
+	return PLUGIN_HANDLED
+}
+
+public shop_pick(id, menu, item)
+{
+	menu_destroy(menu)
+	switch (item)
+	{
+		case 0: cmd_upgrade(id)
+		case 1: cmd_potion(id)
+		case 2: cmd_armor(id)
+	}
+	return PLUGIN_HANDLED
+}
+
 public cmd_vip(id)
 {
 	// Trailer's SP rule, in its own words
@@ -237,7 +310,8 @@ public cmd_armor(id)
 
 	g_sp[id] -= ARMOR_COST
 	set_user_armor(id, ARMOR_TARGET)
-	shop_announce(id, "重回 999 AP")
+	tig_poison_cure(id)
+	shop_announce(id, "重回 999 AP 並解除中毒")
 	show_status(id)
 	return PLUGIN_HANDLED
 }

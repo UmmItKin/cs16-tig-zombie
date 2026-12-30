@@ -7,6 +7,7 @@ COPY zp_resources.zip /tmp/
 RUN cd /usr/share/nginx/html && rm -f *.html && unzip -qo /tmp/zp_resources.zip && rm /tmp/zp_resources.zip
 COPY cstrike/models/ /usr/share/nginx/html/models/
 COPY cstrike/sound/ /usr/share/nginx/html/sound/
+COPY cstrike/sprites/ /usr/share/nginx/html/sprites/
 RUN chmod -R a+rX /usr/share/nginx/html
 
 FROM cm2network/steamcmd:steam AS server
@@ -57,6 +58,8 @@ ADD yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
 USER root
 RUN cd ${HLDS_DIR}/cstrike/addons \
  && chown -R steam:steam . \
+ && install -d -o steam -g steam /vault \
+ && ln -s /vault amxmodx/data/vault \
  && echo 'linux addons/yapb/bin/yapb.so' >> metamod/plugins.ini \
  && sed -i -E 's/^(yb_quota) .*/\1 "10"/; s/^(yb_radio_mode) .*/\1 "0"/; s/^(yb_ignore_objectives) .*/\1 "1"/' yapb/conf/yapb.cfg \
  && [ "$(grep -cE '^yb_(quota "10"|radio_mode "0"|ignore_objectives "1")' yapb/conf/yapb.cfg)" = 3 ]

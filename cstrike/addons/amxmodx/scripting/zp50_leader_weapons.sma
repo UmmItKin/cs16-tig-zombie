@@ -8,7 +8,7 @@
 	hit one-shots every zombie except the first zombie and Nemesis, as the owner
 	asked for.
 	Leon's ATK is +30% while Ada is within 1 metre. Leon starts with 500 AP,
-	Claire with 600 AP (TODO.md). Ada's loadout and AP are guesses.
+	Claire with 600 AP, and both get fire, frost and flare grenades (TODO.md). Ada's loadout and AP are guesses.
 
 ================================================================================*/
 
@@ -98,10 +98,13 @@ public give_loadout(id)
 	cs_set_user_bpammo(id, CSW_AK47, 90)
 
 	new classid = zp_class_human_get_current(id)
-	if (classid == g_hclass_leon)
-		set_user_armor(id, LEON_AP)
-	else if (classid == g_hclass_claire)
-		set_user_armor(id, CLAIRE_AP)
+	if (classid == g_hclass_ada)
+		return
+
+	set_user_armor(id, classid == g_hclass_leon ? LEON_AP : CLAIRE_AP)
+	give_item(id, "weapon_hegrenade")    // ZP fire
+	give_item(id, "weapon_flashbang")    // ZP frost
+	give_item(id, "weapon_smokegrenade") // ZP flare, the "flash" one
 }
 
 public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)

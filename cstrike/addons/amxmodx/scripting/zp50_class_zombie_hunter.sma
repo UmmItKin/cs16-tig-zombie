@@ -29,4 +29,6 @@ public plugin_init()
 public plugin_precache()
 {
 	g_zclass_hunter = zp_class_zombie_register(zclass_name, zclass_info, HUNTER_HEALTH, HUNTER_SPEED, HUNTER_GRAVITY)
+	zp_class_zombie_register_model(g_zclass_hunter, "tig_test_hunter")
+	zp_class_zombie_register_claw(g_zclass_hunter, "models/zombie_plague/TIG_MODEL/v_hunter_claw.mdl")
 }

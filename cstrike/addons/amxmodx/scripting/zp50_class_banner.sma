@@ -16,6 +16,10 @@
 #include <zp50_class_nemesis>
 #include <zp50_class_survivor>
 
+native tig_zombie_stage_get(id) // zp50_zombie_stages
+native tig_nemesis_ap(id)       // zp50_nemesis_moves
+native tig_nemesis_rockets(id)
+
 new g_hud_banner
 
 public plugin_init()
@@ -39,20 +43,16 @@ public show_banners()
 
 show_banner(id)
 {
-	new name[32]
+	new name[64], stage = tig_zombie_stage_get(id)
 
 	if (zp_class_nemesis_get(id))
-		copy(name, charsmax(name), "Nemesis")
+		formatex(name, charsmax(name), "Nemesis N-%d^nAP: %d/1000 | RPG: %d", stage, tig_nemesis_ap(id), tig_nemesis_rockets(id))
 	else if (zp_class_survivor_get(id))
 		copy(name, charsmax(name), "Survivor")
+	else if (stage)
+		formatex(name, charsmax(name), "G-virus Monster^nG-%d", stage)
 	else if (zp_core_is_zombie(id))
-	{
 		zp_class_zombie_get_name(zp_class_zombie_get_current(id), name, charsmax(name))
-
-		// ponytail: G-1, G-2 and G-3 are three ZP classes, the trailer shows one banner for all of them
-		if (containi(name, "G-Virus Monster") != -1)
-			copy(name, charsmax(name), "G-virus Monster")
-	}
 	else
 		zp_class_human_get_name(zp_class_human_get_current(id), name, charsmax(name))
 
