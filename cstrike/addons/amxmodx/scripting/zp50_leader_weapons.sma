@@ -5,7 +5,8 @@
 	---------------------------------------------
 
 	Leon, Claire and Ada spawn with an AK-47 and a Desert Eagle. A Desert Eagle
-	hit one-shots every zombie except the first zombie, as the owner asked for.
+	hit one-shots every zombie except the first zombie and Nemesis, as the owner
+	asked for.
 	Leon's ATK is +30% while Ada is within 1 metre. Leon starts with 500 AP,
 	Claire with 600 AP (TODO.md). Ada's loadout and AP are guesses.
 
@@ -13,17 +14,22 @@
 
 #include <amxmodx>
 #include <cstrike>
+#include <engine>
 #include <fun>
 #include <hamsandwich>
 #include <zp50_core>
 #include <zp50_class_human>
+#include <zp50_class_nemesis>
 
 #define RE2_RANGE 39.37     // 1 metre in game units
 #define RE2_ATK_MULT 1.3    // TODO: ATK +30%
 #define LEON_AP 500         // TODO
 #define CLAIRE_AP 600       // TODO
 
+#define LOADOUT_DELAY 0.2    // ZP's buy menu hands out weapons 0.1s after the cure
+
 new g_hclass_leon, g_hclass_claire, g_hclass_ada
+new bool:g_was_leader[33]
 
 public plugin_init()
 {
@@ -64,13 +70,32 @@ bool:ada_is_near(id)
 	return false
 }
 
-public zp_fw_core_spawn_post(id)
+// Cure, not spawn: ZP applies the human class after its spawn forward
+public zp_fw_core_cure_post(id, attacker)
 {
-	if (zp_core_is_zombie(id) || !is_leader(id))
+	// Leader AP must not carry over when the player survives into the next round
+	if (g_was_leader[id])
+		set_user_armor(id, 0)
+	g_was_leader[id] = false
+
+	remove_task(id)
+	set_task(LOADOUT_DELAY, "give_loadout", id)
+}
+
+public give_loadout(id)
+{
+	if (!is_user_alive(id) || zp_core_is_zombie(id) || !is_leader(id))
 		return
 
-	give_item(id, "weapon_ak47")
+	g_was_leader[id] = true
+
+	// A full weapon slot would leave the new gun on the floor
+	strip_user_weapons(id)
+	give_item(id, "weapon_knife")
 	give_item(id, "weapon_deagle")
+	give_item(id, "weapon_ak47")
+	cs_set_user_bpammo(id, CSW_DEAGLE, 35)
+	cs_set_user_bpammo(id, CSW_AK47, 90)
 
 	new classid = zp_class_human_get_current(id)
 	if (classid == g_hclass_leon)
@@ -84,15 +109,16 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 	if (!is_user_alive(attacker) || attacker == victim)
 		return HAM_IGNORED
 
-	if (zp_core_is_zombie(attacker) || !zp_core_is_zombie(victim) || zp_core_is_first_zombie(victim))
+	if (zp_core_is_zombie(attacker) || !zp_core_is_zombie(victim))
 		return HAM_IGNORED
 
 	// Leon: ATK +30% while Ada is near
 	if (zp_class_human_get_current(attacker) == g_hclass_leon && ada_is_near(attacker))
 		SetHamParamFloat(4, damage * RE2_ATK_MULT)
 
-	// Desert Eagle one-shots normal zombies
-	if (is_leader(attacker) && get_user_weapon(attacker) == CSW_DEAGLE)
+	// Desert Eagle one-shots normal zombies. Bullets only: a grenade is its own inflictor.
+	if (inflictor == attacker && is_leader(attacker) && get_user_weapon(attacker) == CSW_DEAGLE
+		&& !zp_core_is_first_zombie(victim) && !zp_class_nemesis_get(victim))
 	{
 		// ponytail: damage set to 9999 instead of reading zombie HP. Still kills after ZP zombie defense (0.75): 9999 x 0.75 is far above any zombie HP.
 		SetHamParamFloat(4, 9999.0)

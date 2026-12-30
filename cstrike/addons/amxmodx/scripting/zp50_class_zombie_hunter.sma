@@ -4,9 +4,8 @@
 	-*- [ZP] Class: Hunter -*-
 	---------------------------------
 
-	Hunter zombie from TODO.md: 400 HP. Jumping and wall climbing are not
-	written here. A leap class exists in stock ZP (zp50_leap), but it is
-	global, so it is not wired in yet.
+	Hunter zombie from TODO.md: 400 HP. Jumping and wall climbing are in
+	zp50_hunter_moves.
 
 ================================================================================*/
 

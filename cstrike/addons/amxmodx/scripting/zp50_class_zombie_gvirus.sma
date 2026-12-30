@@ -5,8 +5,8 @@
 	-------------------------------------------
 
 	Zombie class for the G-line (RE2) mode, the "G-virus Monster" shown in the
-	reference trailer. Only the G-1 entry stage is here. G-2 / G-3 changes,
-	the one-hit kill and AP drain are not written yet, see TODO.md.
+	reference trailer. Only the G-Monster mode hands it out. Stage rules are in
+	zp50_zombie_stages.
 
 ================================================================================*/
 

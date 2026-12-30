@@ -36,6 +36,7 @@ new g_exp[33]
 new g_level[33]
 new g_atk[33]
 new g_potion_until[33]
+new g_victim_hp
 
 new cvar_vip_flag
 new g_hud_popup, g_hud_status
@@ -98,6 +99,8 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 	if (!is_human_hits_zombie(attacker, victim))
 		return HAM_IGNORED
 
+	g_victim_hp = get_user_health(victim)
+
 	new Float:mult = (100.0 + float(g_atk[attacker] * UPGRADE_ATK)) / 100.0
 	if (g_potion_until[attacker] > get_systime())
 		mult *= POTION_MULT
@@ -108,11 +111,16 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 
 public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type)
 {
-	if (damage <= 0.0 || !is_human_hits_zombie(attacker, victim))
+	if (!is_human_hits_zombie(attacker, victim))
+		return HAM_IGNORED
+
+	// HP really lost, so a 9999 one-shot does not pay out 9999 damage
+	new dealt = g_victim_hp - max(get_user_health(victim), 0)
+	if (dealt <= 0)
 		return HAM_IGNORED
 
 	new Float:per_sp = is_vip(attacker) ? SP_DAMAGE_VIP : SP_DAMAGE
-	g_damage[attacker] += damage
+	g_damage[attacker] += float(dealt)
 
 	new gained
 	while (g_damage[attacker] >= per_sp)
@@ -218,6 +226,9 @@ public cmd_potion(id)
 
 public cmd_armor(id)
 {
+	if (!is_user_alive(id) || zp_core_is_zombie(id))
+		return PLUGIN_HANDLED
+
 	if (g_sp[id] < ARMOR_COST)
 	{
 		client_print(id, print_chat, "[TIG] /armor costs %d SP.", ARMOR_COST)

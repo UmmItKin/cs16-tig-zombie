@@ -13,6 +13,8 @@
 #include <zp50_core>
 #include <zp50_class_human>
 #include <zp50_class_zombie>
+#include <zp50_class_nemesis>
+#include <zp50_class_survivor>
 
 new g_hud_banner
 
@@ -29,7 +31,7 @@ public plugin_init()
 public show_banners()
 {
 	new players[32], num
-	get_players(players, num, "a")
+	get_players(players, num, "ac") // no bots
 
 	for (new i = 0; i < num; i++)
 		show_banner(players[i])
@@ -39,7 +41,11 @@ show_banner(id)
 {
 	new name[32]
 
-	if (zp_core_is_zombie(id))
+	if (zp_class_nemesis_get(id))
+		copy(name, charsmax(name), "Nemesis")
+	else if (zp_class_survivor_get(id))
+		copy(name, charsmax(name), "Survivor")
+	else if (zp_core_is_zombie(id))
 	{
 		zp_class_zombie_get_name(zp_class_zombie_get_current(id), name, charsmax(name))
 

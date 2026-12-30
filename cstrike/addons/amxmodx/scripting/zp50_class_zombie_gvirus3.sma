@@ -4,9 +4,8 @@
 	-*- [ZP] Class: G-Virus Monster (G-3) -*-
 	-------------------------------------------
 
-	G-3 stage of the G-line (RE2) zombie. Final form, entered from G-2 below
-	1000 HP. HP drain x3 and the death-at-zero-HP rule are not written yet,
-	see TODO.md.
+	G-3 stage of the G-line (RE2) zombie. Hidden and unused for now:
+	zp50_zombie_stages changes stats, not classes. Kept for its future model.
 
 ================================================================================*/
 

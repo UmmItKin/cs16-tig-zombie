@@ -4,9 +4,8 @@
 	-*- [ZP] Class: G-Virus Monster (G-2) -*-
 	-------------------------------------------
 
-	G-2 stage of the G-line (RE2) zombie. Entered from G-1 below 1000 HP.
-	AP drain x3, the hit-to-convert rule and the models are not written yet,
-	see TODO.md.
+	G-2 stage of the G-line (RE2) zombie. Hidden and unused for now:
+	zp50_zombie_stages changes stats, not classes. Kept for its future model.
 
 ================================================================================*/
 

@@ -33,7 +33,7 @@ public plugin_init()
 	register_plugin("[ZP] Human: Knife Knockback & Fall Sound", "1.0", "TIG")
 
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage_Post", 1)
-	RegisterHam(Ham_Weapon_SecondaryAttack, "weapon_knife", "fw_KnifeSecondary")
+	RegisterHam(Ham_Weapon_SecondaryAttack, "weapon_knife", "fw_KnifeSecondary_Post", 1)
 }
 
 public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type)
@@ -44,8 +44,8 @@ public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type
 	return HAM_IGNORED
 }
 
-// Right click with a knife: knock back the zombie in front instead of stabbing
-public fw_KnifeSecondary(ent)
+// Right click with a knife: the normal stab, then knock back the zombie in front
+public fw_KnifeSecondary_Post(ent)
 {
 	new id = pev(ent, pev_owner)
 	if (!is_user_alive(id) || zp_core_is_zombie(id))
@@ -72,5 +72,5 @@ public fw_KnifeSecondary(ent)
 		set_pev(hit, pev_velocity, dir)
 	}
 
-	return HAM_SUPERCEDE
+	return HAM_IGNORED
 }

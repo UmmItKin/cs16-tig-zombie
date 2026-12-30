@@ -7,7 +7,8 @@
 	Human classes: Leon 600 HP and Claire 500 HP (TODO.md), Ada (500 HP, guess),
 	plus the "Immune Leader" (450 HP, shown in the trailer) and the "Special
 	Forces Supporter" (350 HP, guess). Pistols, grenade ammo and armor defaults
-	are not set here.
+	are not set here. Leon, Claire and Ada cannot be picked from the class menu:
+	only zp50_round_leader hands them out.
 
 ================================================================================*/
 
@@ -48,4 +49,21 @@ public plugin_precache()
 	g_hclass_ada = zp_class_human_register(ada_name, ada_info, ADA_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
 	g_hclass_immune = zp_class_human_register(immune_name, immune_info, IMMUNE_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
 	g_hclass_supporter = zp_class_human_register(supporter_name, supporter_info, SUPPORTER_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
+}
+
+bool:is_leader_class(classid)
+{
+	return classid == g_hclass_leon || classid == g_hclass_claire || classid == g_hclass_ada
+}
+
+// Only the draw can set a leader as the next class. While it does, block every other
+// class too, because ZP makes bots pick a random available class on every spawn.
+public zp_fw_class_human_select_pre(id, classid)
+{
+	new next = zp_class_human_get_next(id)
+
+	if (is_leader_class(next))
+		return classid == next ? ZP_CLASS_AVAILABLE : ZP_CLASS_NOT_AVAILABLE
+
+	return is_leader_class(classid) ? ZP_CLASS_DONT_SHOW : ZP_CLASS_AVAILABLE
 }
