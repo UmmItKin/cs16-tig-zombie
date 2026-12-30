@@ -23,6 +23,8 @@ Test environment: **AMXX 1.9.0** + **Zombie Plague 5.0 (patched build)**.
 
 ## Mode Introduction
 
+The server plays three modes only: **Multiple Infection** (the default), **Nemesis** and **G-Monster**. The other Zombie Plague modes are commented out in `plugins-zp50_ammopacks.ini`.
+
 Two modes are designed so far, named after the original **Resident Evil** settings.
 
 > ⚠️ Difference from the original TiG: TiG used **NG MODE** (Nemesis and G mixed together). But if you have played RE, you know **Nemesis is from RE3 and the G-Virus (William Birkin) is from RE2**, so this project splits them into two modes to match the source games.
