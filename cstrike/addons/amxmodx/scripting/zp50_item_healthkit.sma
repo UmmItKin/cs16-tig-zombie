@@ -1,7 +1,7 @@
 #include <amxmodx>
 #include <fun>
-#include <fakemeta>
 #include <zp50_items>
+#include <zp50_class_human>
 #include <screenfade_util>
 
 #define ITEM_NAME "急救包"
@@ -40,6 +40,7 @@ public zp_fw_items_select_post(id, itemid, ignorecost)
 		return;
 		
 	emit_sound(id, CHAN_ITEM, SOUND_MEDKIT, VOL_NORM, ATTN_NORM, 0, PITCH_NORM);
-	set_user_health(id, min(get_user_health(id) + 40, pev(id, pev_max_health)));
+	new health = get_user_health(id);
+	set_user_health(id, max(health, min(health + 40, zp_class_human_get_max_health(id, zp_class_human_get_current(id)))));
 	UTIL_ScreenFade(id, {0, 0, 255}, 0.6, 0.1, 170);
 }
