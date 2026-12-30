@@ -51,6 +51,17 @@ RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
         [ -f ../plugins/$p.amxx ] || { echo "FAILED: $src"; cat /tmp/amxxpc.log; exit 1; }; \
     done
 
+# 5. YaPB bots: 10 of them, no voice chatter or radio. ZP removes the map objectives, so ignore those too.
+#    ADD keeps the archive's owner, hence the chown.
+ADD yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
+USER root
+RUN cd ${HLDS_DIR}/cstrike/addons \
+ && chown -R steam:steam . \
+ && echo 'linux addons/yapb/bin/yapb.so' >> metamod/plugins.ini \
+ && sed -i -E 's/^(yb_quota) .*/\1 "10"/; s/^(yb_radio_mode) .*/\1 "0"/; s/^(yb_ignore_objectives) .*/\1 "1"/' yapb/conf/yapb.cfg \
+ && [ "$(grep -cE '^yb_(quota "10"|radio_mode "0"|ignore_objectives "1")' yapb/conf/yapb.cfg)" = 3 ]
+USER steam
+
 # HLDS wants a TTY for its console: use `docker run -it` or compose `tty: true`.
 COPY --chown=steam:steam docker-entrypoint.sh ${HLDS_DIR}/docker-entrypoint.sh
 RUN chmod +x ${HLDS_DIR}/docker-entrypoint.sh
