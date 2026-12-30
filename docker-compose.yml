@@ -2,12 +2,7 @@ services:
   tig-cs16:
     build:
       context: .
-      # ZP 5.0 patched base comes from local zips (zp_plugin_50_patched.zip,
-      # zp_resources.zip) in the repo root — fetched separately because
-      # forums.alliedmods.net is Cloudflare-protected. See README.
-      args:
-        MAP: de_dust2
-        MAXPLAYERS: "32"
+      target: server
     image: tig-cs16:latest
     container_name: tig-cs16
     ports:
@@ -17,6 +12,18 @@ services:
       MAP: de_dust2
       MAXPLAYERS: "32"
       SV_LAN: "1"        # set 0 + -insecure stays; add +ip / port forwarding for internet play
+      # Must be reachable by players: set HOST_IP in .env to this machine's LAN/public IP.
+      FASTDL_URL: "http://${HOST_IP:-127.0.0.1}:8080/"
     tty: true            # HLDS needs an interactive console
     stdin_open: true
+    restart: unless-stopped
+
+  fastdl:
+    build:
+      context: .
+      target: fastdl
+    image: tig-fastdl:latest
+    container_name: tig-fastdl
+    ports:
+      - "8080:80"
     restart: unless-stopped

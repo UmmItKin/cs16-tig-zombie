@@ -1,41 +1,63 @@
-# TIG CS1.6 server (stock HLDS + classic Metamod 1.21.1-am + AMXX 1.8.2).
-# All mods are pre-extracted into the repo's cstrike/ and COPY'd in.
-# The only network step is HLDS itself via SteamCMD.
-FROM cm2network/steamcmd:steam
+# TIG CS1.6 server: HLDS + Metamod 1.21.1-am + AMXX 1.9.0 + Zombie Plague 5.0 patched + TIG overlay.
+# Everything except HLDS itself comes from the archives in the repo root.
 
-ARG MAP=de_dust2
-ARG MAXPLAYERS=32
-ARG SV_LAN=1
+# FastDL web root: custom content only, never configs. Clients fetch it through sv_downloadurl.
+FROM nginx:alpine AS fastdl
+COPY zp_resources.zip /tmp/
+RUN cd /usr/share/nginx/html && rm -f *.html && unzip -qo /tmp/zp_resources.zip && rm /tmp/zp_resources.zip
+COPY cstrike/models/ /usr/share/nginx/html/models/
+COPY cstrike/sound/ /usr/share/nginx/html/sound/
+RUN chmod -R a+rX /usr/share/nginx/html
 
-ENV HLDS_DIR=/home/steam/hlds \
-    CSTRIKE_DIR=/home/steam/hlds/cstrike \
-    MAP=${MAP} \
-    MAXPLAYERS=${MAXPLAYERS} \
-    SV_LAN=${SV_LAN}
+FROM cm2network/steamcmd:steam AS server
+
+ENV HLDS_DIR=${HOMEDIR}/hlds
 
 USER root
 RUN dpkg --add-architecture i386 \
  && apt-get update \
- && apt-get install -y --no-install-recommends lib32stdc++6 libc6-i386 \
+ && apt-get install -y --no-install-recommends lib32stdc++6 libc6-i386 unzip \
  && rm -rf /var/lib/apt/lists/*
 USER steam
 
-# 1. Stock HLDS via SteamCMD (app id 90, cstrike mod).
-RUN /home/steam/steamcmd/steamcmd.sh \
-        +force_install_dir ${HLDS_DIR} \
-        +login anonymous \
-        +app_set_config 90 mod cstrike \
-        +app_update 90 validate \
-        +quit
+# 1. HLDS + cstrike. steam_legacy: AMXX 1.9 git5215 predates the 2023 anniversary engine.
+#    App 90 usually needs several passes before every depot is complete.
+RUN for i in 1 2 3 4 5 6; do \
+        ${STEAMCMDDIR}/steamcmd.sh \
+            +force_install_dir ${HLDS_DIR} \
+            +login anonymous \
+            +app_set_config 90 mod cstrike \
+            +app_update 90 -beta steam_legacy validate \
+            +quit && break; \
+    done; \
+    test -x ${HLDS_DIR}/hlds_linux && test -f ${HLDS_DIR}/cstrike/dlls/cs.so
 
-# 2. Drop mods + TIG customizations onto cstrike.
-#    liblist.gam -> metamod (addons/metamod/dlls/metamod.so);
-#    addons/metamod/plugins.ini -> AMXX (addons/amxmodx/dlls/amxmodx_mm_i386.so).
-COPY --chown=steam:steam cstrike/ ${CSTRIKE_DIR}/
+# 2. Metamod, AMXX and Zombie Plague base.
+COPY --chown=steam:steam metamod-1.21.1-am.zip amxmodx-1.9.0-*-linux.tar.gz zp_plugin_50_patched.zip zp_resources.zip /tmp/mods/
+RUN cd ${HLDS_DIR}/cstrike \
+ && for f in /tmp/mods/*-base-linux.tar.gz /tmp/mods/*-cstrike-linux.tar.gz; do tar xzf "$f" || exit 1; done \
+ && for f in /tmp/mods/*.zip; do unzip -qo "$f" || exit 1; done \
+ && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > addons/metamod/plugins.ini
 
-# HLDS wants a TTY for its console — run with `docker run -it` or compose `tty: true`.
+# 3. TIG files win over stock ones (.dockerignore keeps local stock files out).
+COPY --chown=steam:steam cstrike/ ${HLDS_DIR}/cstrike/
+
+# 4. Compile every plugin in the load list; a TIG .sma overrides the ZP one of the same name.
+RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
+ && chmod +x amxxpc \
+ && for p in $(sed -nE 's/^([A-Za-z0-9_]+)\.amxx.*/\1/p' ../configs/plugins-zp50_ammopacks.ini); do \
+        src=$p.sma; [ -f "$src" ] || src=zp50/$p.sma; \
+        ./amxxpc "$src" -iinclude -o../plugins/$p.amxx > /tmp/amxxpc.log 2>&1; \
+        [ -f ../plugins/$p.amxx ] || { echo "FAILED: $src"; cat /tmp/amxxpc.log; exit 1; }; \
+    done
+
+# HLDS wants a TTY for its console: use `docker run -it` or compose `tty: true`.
 COPY --chown=steam:steam docker-entrypoint.sh ${HLDS_DIR}/docker-entrypoint.sh
 RUN chmod +x ${HLDS_DIR}/docker-entrypoint.sh
+
+# amxmodx_mm needs an executable stack, which glibc >= 2.41 refuses to dlopen by default
+# (Metamod then only shows "badf" and the server runs as plain CS).
+ENV GLIBC_TUNABLES=glibc.rtld.execstack=2
 
 WORKDIR ${HLDS_DIR}
 EXPOSE 27015/udp 27015/tcp
