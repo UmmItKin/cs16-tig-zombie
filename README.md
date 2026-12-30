@@ -68,7 +68,12 @@ cstrike/
 │       ├── zp50_grenade_frost.sma      # Frost grenade (Dynamic Light)
 │       ├── zp50_item_armor.sma         # Armor AP 100 (green screen fade)
 │       ├── zp50_item_healthkit.sma     # Health kit HP 100 / HP 300 (blue screen fade)
-│       └── zp50_item_infection_bomb.sma # Infection bomb (zombie hits drain armor)
+│       ├── zp50_item_infection_bomb.sma # Infection bomb (zombie hits drain armor)
+│       ├── zp50_zombie_stages.sma      # N-1/N-2 and G-1/G-2/G-3 rules
+│       ├── zp50_nemesis_moves.sma      # N line: RPG (R), berserk (G), hit sounds
+│       ├── zp50_gvirus_monster.sma     # G line: models, hurt sound, poison grenade
+│       ├── zp50_sp_exp.sma             # SP, levels, /shop
+│       └── zp50_server_list.sma        # Chat broadcast of other servers
 ├── models/
 │   ├── player/              # Leader Leon / Claire, Admin, N1 player models
 │   └── zombie_plague/TIG_MODEL/  # Zombie hand models (v_n2, v_human_knife)
