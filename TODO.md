@@ -85,21 +85,15 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Dies when HP runs out
 - [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
 
-### Hunter
+### Zombie classes (from the TiG notes)
 
-- [x] Can jump high and climb walls
-- [x] 400 HP
-- [x] Hand model, body model and leap sound
-
-### Fast zombie (bone)
-
-- [x] Very fast
-- [x] 400 HP
-
-### Blood zombie (not loaded: only Classic, Fat, Fast and Hunter are in use)
-
-- [x] Lots of HP
-- [x] 800 HP
+- [x] Infected: Half-Life 2 fast zombie, 400 HP, very fast
+- [x] Horde: Half-Life 2 zombie with a headcrab, 800 HP, slow
+- [x] Scarer: Half-Life 2 zombie without a headcrab, 600 HP (the owner's 2021 remake shows 1200, read as the first zombie's double HP), little knockback
+- [x] Hunter: Left 4 Dead Hunter, 400 HP, jumps high and climbs walls, leap sound
+- [x] Yellow hands for Infected, Horde and Scarer
+- [x] Yellow zombie HUD: `HP | Class | SP` and `Level | Exp | Combo`
+- [ ] Speed and knockback numbers are guesses
 
 ## From the reference video
 
@@ -116,6 +110,7 @@ Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|bioha
 - [x] "G-1 使用致命一擊" and "G-1 的致命一擊被擋住" (that AP is what blocks it is a guess)
 - [x] New G stage: full HP, 5 SP less, magenta glow and no damage for a few seconds
 - [x] G-Monster HP: 650 per player (16250 with 25 players)
+- [x] Mall (`/shop`) as in the old screenshot: 體力藥水 costs 80 RP for 1 hour and cannot be bought again while it runs. New players start with 205 RP (TiG notes)
 - [x] The four chat tips, the shop line (體力藥水, 1小時) and the two-line server broadcast
 - [x] Green name of the player under the crosshair
 - [x] TIG logo while spectating
@@ -125,7 +120,8 @@ Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|bioha
 ### Not copied
 
 - [ ] "Morpheus Detected" and "Combiner Detected": special zombies the trailer never explains. Hunter uses the same alert for now
-- [ ] `/hats` and what RP buys: only typed in chat, no hat is visible
+- [ ] `/hats`: only typed in chat, no hat is visible
+- [ ] Mall items that are listed but grey, because nobody knows yet what they do: 槍械經驗轉移工具, 槍械雙經, 彈藥改造, 士氣之證, 火焰覺醒
 - [ ] G-1, G-2 and G-3 bodies, the AK-47 with blue stripes and the revolver: no such models in the resource pack
 - [ ] Map `zm_toxic_house`, named in the credits
 
