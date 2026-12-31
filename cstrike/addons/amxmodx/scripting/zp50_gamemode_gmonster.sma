@@ -13,17 +13,15 @@
 ================================================================================*/
 
 #include <amxmodx>
-#include <fun>
 #include <cs_teams_api>
 #include <zp50_core>
 #include <zp50_gamemodes>
 #include <zp50_class_human>
-#include <zp50_class_zombie>
 #include <zp50_deathmatch>
 
-#define GMONSTER_HP_PER_PLAYER 650 // trailer: 16250 HP with 25 players. Refilled at every stage.
+native tig_gmonster_make(id, players) // zp50_gvirus_monster
 
-new g_hud_sync
+new g_hud_sync, g_target
 new cvar_gmonster_chance, cvar_gmonster_min_players
 
 public plugin_precache()
@@ -61,21 +59,19 @@ public zp_fw_gamemodes_choose_pre(game_mode_id, skipchecks)
 	return PLUGIN_CONTINUE
 }
 
+// An admin may pick the player
+public zp_fw_gamemodes_choose_post(game_mode_id, target_player) g_target = target_player
+
 public zp_fw_gamemodes_start(game_mode_id)
 {
 	new players[32], num
 	get_players(players, num, "a")
 
-	new monster = pick_monster(players, num)
+	new monster = is_user_alive(g_target) ? g_target : pick_monster(players, num)
 	if (!monster)
 		return
 
-	// The player's own zombie class choice is restored for later rounds
-	new own = zp_class_zombie_get_next(monster)
-	zp_class_zombie_set_next(monster, zp_class_zombie_get_id("G-Virus Monster"))
-	zp_core_infect(monster, monster)
-	zp_class_zombie_set_next(monster, own == ZP_INVALID_ZOMBIE_CLASS ? 0 : own)
-	set_user_health(monster, max(get_user_health(monster), GMONSTER_HP_PER_PLAYER * num))
+	tig_gmonster_make(monster, num)
 
 	for (new i = 0; i < num; i++)
 	{

@@ -22,9 +22,11 @@
 #include <cs_weap_models_api>
 #include <zp50_core>
 #include <zp50_class_nemesis>
+#include <zp50_class_zombie>
 
 native tig_poison_add(id, attacker, deadly) // zp50_poison
 
+#define HP_PER_PLAYER 650         // trailer: 16250 HP with 25 players. Refilled at every stage.
 #define GRENADE_RADIUS 240.0      // same as ZP's infection bomb
 #define GRENADE_AP_DRAIN 100      // guess
 #define GRENADE_EVERY 25.0        // TiG notes
@@ -79,6 +81,21 @@ public plugin_init()
 	register_forward(FM_SetModel, "fw_SetModel")
 	RegisterHam(Ham_Think, "grenade", "fw_ThinkGrenade")
 	RegisterHam(Ham_Killed, "player", "fw_Killed_Post", 1)
+}
+
+public plugin_natives() register_native("tig_gmonster_make", "native_make")
+
+// tig_gmonster_make(id, players): the G modes and the admin menu use it
+public native_make(plugin, params)
+{
+	new id = get_param(1)
+
+	// The player's own zombie class choice is restored for later rounds
+	new own = zp_class_zombie_get_next(id)
+	zp_class_zombie_set_next(id, zp_class_zombie_get_id("G-Virus Monster"))
+	zp_core_infect(id, id)
+	zp_class_zombie_set_next(id, own == ZP_INVALID_ZOMBIE_CLASS ? 0 : own)
+	set_user_health(id, max(get_user_health(id), HP_PER_PLAYER * get_param(2)))
 }
 
 // Fired by zp50_zombie_stages

@@ -14,17 +14,15 @@
 ================================================================================*/
 
 #include <amxmodx>
-#include <fun>
 #include <cs_teams_api>
 #include <zp50_core>
 #include <zp50_gamemodes>
 #include <zp50_class_nemesis>
-#include <zp50_class_zombie>
 #include <zp50_deathmatch>
 
-native tig_is_leader(id) // zp50_leader_weapons
+native tig_is_leader(id)              // zp50_leader_weapons
+native tig_gmonster_make(id, players) // zp50_gvirus_monster
 
-#define GMONSTER_HP_PER_PLAYER 650 // same as zp50_gamemode_gmonster
 #define MIN_PLAYERS 3              // two bosses and somebody to fight
 
 new g_hud_sync, cvar_ng_chance
@@ -56,12 +54,7 @@ public zp_fw_gamemodes_start(game_mode_id)
 	get_players(players, num, "a")
 	new monster = take_player(players, num), nemesis = take_player(players, num)
 
-	// The player's own zombie class choice is restored for later rounds
-	new own = zp_class_zombie_get_next(monster)
-	zp_class_zombie_set_next(monster, zp_class_zombie_get_id("G-Virus Monster"))
-	zp_core_infect(monster, monster)
-	zp_class_zombie_set_next(monster, own == ZP_INVALID_ZOMBIE_CLASS ? 0 : own)
-	set_user_health(monster, max(get_user_health(monster), GMONSTER_HP_PER_PLAYER * (num + 2)))
+	tig_gmonster_make(monster, num + 2)
 	zp_class_nemesis_set(nemesis)
 
 	for (new i = 0; i < num; i++)
