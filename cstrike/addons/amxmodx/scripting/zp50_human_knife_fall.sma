@@ -5,7 +5,8 @@
 	-------------------------------------------------
 
 	A fall that hurts plays a pain sound, leaders have their own male or female one
-	for every hit, reloading calls out "Reloading!", and the knife's right click
+	for every hit, Claire and Ada scream in their own voice when infected, reloading
+	calls out "Reloading!", and the knife's right click
 	knocks back the zombie in front and gives 1 SP. Distance and push strength are
 	guesses.
 
@@ -52,6 +53,10 @@ new const g_reload_male[][] = {
 	"zombie_plague/TIG_SOUND/reloading_m3.wav",
 	"zombie_plague/TIG_SOUND/reloading_m4.wav"
 }
+new const g_infect_female[][] = {
+	"zombie_plague/TIG_SOUND/FLeader_Infect1.wav",
+	"zombie_plague/TIG_SOUND/FLeader_Infect2.wav"
+}
 new const g_reload_female[][] = {
 	"zombie_plague/TIG_SOUND/reloading_f1.wav",
 	"zombie_plague/TIG_SOUND/reloading_f2.wav",
@@ -66,6 +71,7 @@ public plugin_precache()
 	precache_sound(sound_fall)
 	for (i = 0; i < sizeof g_pain_male; i++) precache_sound(g_pain_male[i])
 	for (i = 0; i < sizeof g_pain_female; i++) precache_sound(g_pain_female[i])
+	for (i = 0; i < sizeof g_infect_female; i++) precache_sound(g_infect_female[i])
 	for (i = 0; i < sizeof g_reload_male; i++) precache_sound(g_reload_male[i])
 	for (i = 0; i < sizeof g_reload_female; i++) precache_sound(g_reload_female[i])
 }
@@ -99,6 +105,13 @@ bool:is_class(id, const name[])
 bool:is_female(id)
 {
 	return is_class(id, "Claire Redfield") || is_class(id, "Ada Wong")
+}
+
+// Loads after zp50_effects_infect: same channel, so this replaces the scream everyone else has
+public zp_fw_core_infect_post(id, attacker)
+{
+	if (is_user_connected(attacker) && is_female(id))
+		emit_sound(id, CHAN_VOICE, g_infect_female[random(sizeof g_infect_female)], 1.0, ATTN_NORM, 0, PITCH_NORM)
 }
 
 public fw_Reload_Post(ent)
