@@ -4,20 +4,19 @@
 	-*- [ZP] Server Tips (chat) -*-
 	-------------------------------------
 
-	Rotating chat tips from the reference trailer: the SP rule and the /vip
-	notice. The trailer shows more system and shop lines, see TODO.md.
+	The rotating chat tips from the reference trailer, word for word.
 
 ================================================================================*/
 
 #include <amxmodx>
 
-#define TIP_INTERVAL 60.0
+#define TIP_INTERVAL 75.0 // trailer: about 75 s apart
 
-// The first line is the trailer's SP rule. The second is a best reading of the
-// trailer's /vip notice, so check the wording on your server.
 new const g_tips[][] = {
-	"[系統提示] 造成 300 點傷害能獲得 1 SP (VIP 只需造成 280 點傷害)",
-	"[公告] 唔想成日等入 Server？請打 /vip 查看詳情吧！"
+	"[遊戲提示] 造成 300 點傷害能獲得 1 SP (VIP 只需造成 280 點傷害)",
+	"[遊戲提示] AP 能防止被喪屍彈感染！",
+	"[遊戲提示] AGH999 能即時解除任何中毒狀態及獲得 999 AP！",
+	"[公告] 唔想成日排隊等入 Server？請打 /vip 查看詳情吧！"
 }
 
 new g_tip_index
@@ -31,6 +30,6 @@ public plugin_init()
 
 public show_tip()
 {
-	client_print(0, print_chat, "%s", g_tips[g_tip_index])
+	client_print_color(0, print_team_default, "^4%s", g_tips[g_tip_index])
 	g_tip_index = (g_tip_index + 1) % sizeof g_tips
 }

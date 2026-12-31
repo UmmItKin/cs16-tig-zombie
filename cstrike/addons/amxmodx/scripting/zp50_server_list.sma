@@ -14,11 +14,11 @@
 #include <amxmisc>
 #include <sockets>
 
-#define QUERY_INTERVAL 90.0 // guess
+#define QUERY_INTERVAL 60.0 // trailer: about 60 s apart
 #define REPLY_WAIT 1.0
 #define MAX_SERVERS 16
 
-new g_name[MAX_SERVERS][32], g_host[MAX_SERVERS][64], g_port[MAX_SERVERS]
+new g_name[MAX_SERVERS][64], g_host[MAX_SERVERS][64], g_port[MAX_SERVERS]
 new g_count, g_current = -1
 new g_socket, bool:g_challenged
 
@@ -137,7 +137,8 @@ public read_reply()
 	if (pos + 1 >= len)
 		return
 
-	client_print(0, print_chat, "[TIG] %s | 地圖: %s | 人數: %d/%d", g_name[g_current], map, data[pos] & 0xFF, data[pos + 1] & 0xFF)
+	client_print_color(0, print_team_default, "^4[其他伺服實況] %s | %s:%d", g_name[g_current], g_host[g_current], g_port[g_current])
+	client_print_color(0, print_team_default, "^4[其他伺服實況] 地圖: %s | 玩家: %d / %d", map, data[pos] & 0xFF, data[pos + 1] & 0xFF)
 	server_print("[TIG] %s | %s | %d/%d", g_name[g_current], map, data[pos] & 0xFF, data[pos + 1] & 0xFF)
 }
 
