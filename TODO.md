@@ -62,7 +62,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Chance of a one-hit kill
 - [x] Hitting a player drains AP first
 - [x] Below 1000 HP becomes G-2
-- [x] Hand model and body model (stand-in: Spitter)
+- [x] Hand model and body model (William Birkin)
 - [x] Hurt sound
 - [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
 
@@ -71,7 +71,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] AP drain is 3x that of other zombies
 - [x] Hitting a player drains AP first
 - [x] Below 1000 HP becomes G-3 (the trailer shows HP refilled at every stage)
-- [x] Hand model and body model (stand-in: Boomer)
+- [x] Hand model and body model (William Birkin)
 - [x] Hurt sound
 - [x] When a human has no AP left, one more hit turns them into a zombie
 - [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
@@ -80,7 +80,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 
 - [x] HP drain is 3x that of other zombies
 - [x] Hitting a player drains HP and AP at the same time
-- [x] Hand model and body model (stand-in: Boomer with the `v_n2` claws; the trailer's winged body is not in the resource pack)
+- [x] Hand model and body model (William Birkin)
 - [x] Hurt sound
 - [x] Dies when HP runs out
 - [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
@@ -122,7 +122,8 @@ Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|bioha
 - [ ] "Morpheus Detected" and "Combiner Detected": special zombies the trailer never explains. Hunter uses the same alert for now
 - [ ] `/hats`: only typed in chat, no hat is visible
 - [ ] Mall items that are listed but grey, because nobody knows yet what they do: 槍械經驗轉移工具, 槍械雙經, 彈藥改造, 士氣之證, 火焰覺醒
-- [ ] G-1, G-2 and G-3 bodies, the AK-47 with blue stripes and the revolver: no such models in the resource pack
+- [ ] The AK-47 with blue stripes: no such model in any resource pack
+- [ ] The black revolver and Claire's hands: found in the old collection, not added yet
 - [ ] Map `zm_toxic_house`, named in the credits
 
 ## Custom features (not TiG)

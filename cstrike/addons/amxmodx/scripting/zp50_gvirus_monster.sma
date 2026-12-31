@@ -31,17 +31,16 @@ native tig_poison_add(id, attacker) // zp50_poison
 const PEV_NADE_TYPE = pev_flTimeStepSound // ZP's custom grenade field
 const NADE_TYPE_GVIRUS = 5555
 
-// ponytail: stand-ins, no William Birkin model exists in the resource pack. Swap the names when one does.
-new const g_body[][] = { "tig_test_spitter", "tig_test_boomer", "tig_test_boomer" }
+// William Birkin, one body and hand per stage, as in the trailer
+new const g_body[][] = { "tig_g1", "tig_g2", "tig_g3" }
 new const g_hand[][] = {
-	"models/zombie_plague/TIG_MODEL/v_spitter_claw.mdl",
-	"models/zombie_plague/TIG_MODEL/v_boomer_claw.mdl",
-	"models/zombie_plague/TIG_MODEL/v_n2.mdl"
+	"models/zombie_plague/TIG_MODEL/v_g1.mdl",
+	"models/zombie_plague/TIG_MODEL/v_g2.mdl",
+	"models/zombie_plague/TIG_MODEL/v_g3.mdl"
 }
 new const g_pain[][] = {
-	"zombie_plague/TIG_SOUND/hulk_pain_2.wav",
-	"zombie_plague/TIG_SOUND/hulk_pain_12.wav",
-	"zombie_plague/TIG_SOUND/hulk_pain_13.wav"
+	"zombie_plague/TIG_SOUND/tyrant_pain01.wav",
+	"zombie_plague/TIG_SOUND/tyrant_pain02.wav"
 }
 new const SOUND_EXPLODE[] = "zombie_plague/TIG_SOUND/zombie_bomb_exp.wav"
 
