@@ -367,7 +367,7 @@ public fw_SetModel(entity, const model[])
 	if (model[9] == 'f' && model[10] == 'l')
 	{
 		// Give it a glow
-		fm_set_rendering(entity, kRenderFxGlowShell, 0, 100, 200, kRenderNormal, 16);
+		fm_set_rendering(entity, kRenderFxGlowShell, 0, 200, 200, kRenderNormal, 16);
 		
 		// And a colored trail
 		message_begin(MSG_BROADCAST, SVC_TEMPENTITY)
@@ -377,7 +377,7 @@ public fw_SetModel(entity, const model[])
 		write_byte(10) // life
 		write_byte(10) // width
 		write_byte(0) // r
-		write_byte(100) // g
+		write_byte(200) // g
 		write_byte(200) // b
 		write_byte(200) // brightness
 		message_end()
@@ -562,7 +562,7 @@ ApplyFrozenRendering(id)
 	pev(id, pev_renderamt, rendering_amount)
 	
 	// Already set, no worries...
-	if (rendering_fx == kRenderFxGlowShell && rendering_color[0] == 0.0 && rendering_color[1] == 100.0
+	if (rendering_fx == kRenderFxGlowShell && rendering_color[0] == 0.0 && rendering_color[1] == 200.0
 		&& rendering_color[2] == 200.0 && rendering_render == kRenderNormal && rendering_amount == 25.0)
 		return;
 	
@@ -573,7 +573,7 @@ ApplyFrozenRendering(id)
 	pev(id, pev_renderamt, g_FrozenRenderingAmount[id])
 	
 	// Light blue glow while frozen
-	fm_set_rendering(id, kRenderFxGlowShell, 0, 100, 200, kRenderNormal, 25)
+	fm_set_rendering(id, kRenderFxGlowShell, 0, 200, 200, kRenderNormal, 25)
 }
 
 // Remove freeze task
@@ -642,9 +642,9 @@ create_blast3(const Float:origin[3])
 	engfunc(EngFunc_WriteCoord, origin[1]); // y
 	engfunc(EngFunc_WriteCoord, origin[2]); // z
 	write_byte(30); // radius
-	write_byte(30); // r
-	write_byte(144); // g
-	write_byte(255); // b
+	write_byte(0); // r
+	write_byte(255); // g
+	write_byte(255); // b, cyan (trailer 0:53)
 	write_byte(40); // life
 	write_byte(30); // decay rate
 	message_end();

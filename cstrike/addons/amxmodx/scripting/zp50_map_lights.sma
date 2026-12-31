@@ -18,7 +18,8 @@
 #define LIGHT_DISTANCE 1200.0 // guess: least space between two lights
 #define LIGHT_REFRESH 5.0     // also how long a joining player may wait for them
 
-new const g_color[][3] = { {160, 0, 0}, {90, 20, 110}, {20, 20, 130}, {110, 100, 0} }
+// A small map only has room for the first one, which then colors all of it: purple, as in the toxic house of the trailer
+new const g_color[][3] = { {90, 20, 110}, {20, 20, 130}, {110, 100, 0}, {160, 0, 0} }
 new const g_place[][] = { "info_player_start", "info_player_deathmatch", "func_bomb_target", "info_bomb_target", "hostage_entity", "armoury_entity" }
 
 new Float:g_origin[sizeof g_color][3], g_count

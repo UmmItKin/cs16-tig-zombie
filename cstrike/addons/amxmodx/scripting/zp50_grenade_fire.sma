@@ -20,6 +20,7 @@
 #include <zp50_core>
 #define LIBRARY_NEMESIS "zp50_class_nemesis"
 #include <zp50_class_nemesis>
+#include <zp50_grenade_frost>
 
 // Settings file
 new const ZP_SETTINGS_FILE[] = "zombieplague.ini"
@@ -38,7 +39,6 @@ new g_model_grenade_fire[MODEL_MAX_LENGTH] = "models/zombie_plague/v_grenade_fir
 // Sprites
 new g_sprite_grenade_trail[SPRITE_MAX_LENGTH] = "sprites/laserbeam.spr"
 new g_sprite_grenade_ring[SPRITE_MAX_LENGTH] = "sprites/shockwave.spr"
-new g_sprite_grenade_fire[SPRITE_MAX_LENGTH] = "sprites/flame.spr"
 new g_sprite_grenade_smoke[SPRITE_MAX_LENGTH] = "sprites/black_smoke3.spr"
 
 new Array:g_sound_grenade_fire_explode
@@ -67,7 +67,7 @@ new g_ForwardResult
 new g_BurningDuration[MAXPLAYERS+1]
 
 new g_MsgDamage
-new g_trailSpr, g_flameSpr, g_smokeSpr
+new g_trailSpr, g_smokeSpr
 
 new cvar_grenade_fire_duration, cvar_grenade_fire_damage, cvar_grenade_fire_slowdown, cvar_grenade_fire_hudicon, cvar_grenade_fire_explosion
 
@@ -127,8 +127,6 @@ public plugin_precache()
 		amx_save_setting_string(ZP_SETTINGS_FILE, "Grenade Sprites", "TRAIL", g_sprite_grenade_trail)
 	if (!amx_load_setting_string(ZP_SETTINGS_FILE, "Grenade Sprites", "RING", g_sprite_grenade_ring, charsmax(g_sprite_grenade_ring)))
 		amx_save_setting_string(ZP_SETTINGS_FILE, "Grenade Sprites", "RING", g_sprite_grenade_ring)
-	if (!amx_load_setting_string(ZP_SETTINGS_FILE, "Grenade Sprites", "FIRE", g_sprite_grenade_fire, charsmax(g_sprite_grenade_fire)))
-		amx_save_setting_string(ZP_SETTINGS_FILE, "Grenade Sprites", "FIRE", g_sprite_grenade_fire)
 	if (!amx_load_setting_string(ZP_SETTINGS_FILE, "Grenade Sprites", "SMOKE", g_sprite_grenade_smoke, charsmax(g_sprite_grenade_smoke)))
 		amx_save_setting_string(ZP_SETTINGS_FILE, "Grenade Sprites", "SMOKE", g_sprite_grenade_smoke)
 	
@@ -148,7 +146,6 @@ public plugin_precache()
 	// Precache models
 	precache_model(g_model_grenade_fire)
 	g_trailSpr = precache_model(g_sprite_grenade_trail)
-	g_flameSpr = precache_model(g_sprite_grenade_fire)
 	g_smokeSpr = precache_model(g_sprite_grenade_smoke)
 }
 
@@ -254,6 +251,8 @@ public zp_fw_core_infect(id, attacker)
 public fw_PlayerKilled(victim, attacker, shouldgib)
 {
 	// Stop burning
+	if (task_exists(victim+TASK_BURN))
+		set_user_rendering(victim)
 	remove_task(victim+TASK_BURN)
 	g_BurningDuration[victim] = 0
 }
@@ -378,7 +377,6 @@ fire_explode(ent)
 
 set_on_fire(victim)
 {
-	set_user_rendering(victim, kRenderFxGlowShell, 255, 0, 0, kRenderNormal, 1)
 	// Allow other plugins to decide whether player should be burned or not
 	ExecuteForward(g_Forwards[FW_USER_BURN_PRE], g_ForwardResult, victim)
 	if (g_ForwardResult >= PLUGIN_HANDLED)
@@ -423,8 +421,16 @@ public burning_flame(taskid)
 	get_user_origin(ID_BURN, origin)
 	new flags = pev(ID_BURN, pev_flags)
 	
+	// TIG: a burning zombie glows red, without flames (trailer 1:30). The freeze keeps
+	// its own glow and puts the old one back, so the burn cannot end during it.
+	new bool:frozen = bool:zp_grenade_frost_get(ID_BURN)
+	if (!frozen)
+		set_user_rendering(ID_BURN, kRenderFxGlowShell, 255, 0, 0, kRenderNormal, 25)
+	else if (g_BurningDuration[ID_BURN] < 1)
+		return;
+	
 	// In water or burning stopped
-	if ((flags & FL_INWATER) || g_BurningDuration[ID_BURN] < 1)
+	if (!frozen && (flags & FL_INWATER) || g_BurningDuration[ID_BURN] < 1)
 	{
 		// Smoke sprite
 		message_begin(MSG_PVS, SVC_TEMPENTITY, origin)
@@ -471,17 +477,6 @@ public burning_flame(taskid)
 	if (health - floatround(get_pcvar_float(cvar_grenade_fire_damage), floatround_ceil) > 0)
 		set_user_health(ID_BURN, health - floatround(get_pcvar_float(cvar_grenade_fire_damage), floatround_ceil))
 	
-	// Flame sprite
-	message_begin(MSG_PVS, SVC_TEMPENTITY, origin)
-	write_byte(TE_SPRITE) // TE id
-	write_coord(origin[0]+random_num(-5, 5)) // x
-	write_coord(origin[1]+random_num(-5, 5)) // y
-	write_coord(origin[2]+random_num(-10, 10)) // z
-	write_short(g_flameSpr) // sprite
-	write_byte(random_num(5, 10)) // scale
-	write_byte(200) // brightness
-	message_end()
-	
 	// Decrease burning duration counter
 	g_BurningDuration[ID_BURN]--
 }
@@ -499,7 +494,7 @@ create_blast2(const Float:origin[3])
 	write_byte(0); // g
 	write_byte(0); // b
 	write_byte(40); // life
-	write_byte(30); // decay rate
+	write_byte(60); // decay rate, gone in half a second (trailer 1:29)
 	message_end();
 }
 
