@@ -1,3 +1,5 @@
+name: tig   # fixed, so renaming the folder keeps the same containers and saves
+
 services:
   tig-cs16:
     build:
