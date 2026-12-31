@@ -108,6 +108,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG c
 - [x] Countdown `喪屍在 N 秒後出現`
 - [x] Green HUD with `Combo(E)` for normal humans, salmon with `Combo` for leaders
 - [x] Combo and morale lines every 5 kills (one screenshot shows 15 kills = level 4; the 5 is a guess)
+- [x] Green `Survivor Win`
 - [x] Dark map (`zp_lighting "b"`) and fog
 - [ ] `rtv` map vote
 - [ ] `camper-zone` countdown
@@ -132,6 +133,7 @@ Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|bioha
 - [x] The four chat tips, the shop line (體力藥水, 1小時) and the two-line server broadcast
 - [x] Green name of the player under the crosshair
 - [x] TIG logo while spectating
+- [x] Map `zm_toxic_house`, named in the credits
 - [x] Colored light areas on a dark map (positions are guesses)
 - [x] Class names in red: the video editor added these as captions, here they are HUD text
 

@@ -9,7 +9,7 @@ services:
       - "27015:27015/udp"
       - "27015:27015/tcp"
     environment:
-      MAP: de_dust2
+      MAP: zm_toxic_house
       MAXPLAYERS: "32"
       SV_LAN: "1"        # set 0 + -insecure stays; add +ip / port forwarding for internet play
       # Must be reachable by players: set HOST_IP in .env to this machine's LAN/public IP.

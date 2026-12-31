@@ -9,6 +9,7 @@ COPY cstrike/models/ /usr/share/nginx/html/models/
 COPY cstrike/sound/ /usr/share/nginx/html/sound/
 COPY cstrike/sprites/ /usr/share/nginx/html/sprites/
 COPY cstrike/gfx/ /usr/share/nginx/html/gfx/
+COPY cstrike/maps/ /usr/share/nginx/html/maps/
 RUN chmod -R a+rX /usr/share/nginx/html
 
 FROM cm2network/steamcmd:steam AS server
@@ -40,6 +41,8 @@ RUN cd ${HLDS_DIR}/cstrike \
  && for f in /tmp/mods/*-base-linux.tar.gz /tmp/mods/*-cstrike-linux.tar.gz; do tar xzf "$f" || exit 1; done \
  && for f in /tmp/mods/*.zip; do unzip -qo "$f" || exit 1; done \
  && sed -i -E '/^(AMMO_PACKS|NOT_ENOUGH_AMMO)/s/ammo packs|彈藥包|弹药袋/SP/I' addons/amxmodx/data/lang/zombie_plague.txt \
+ && sed -i -E 's/^WIN_HUMAN = .*/WIN_HUMAN = Survivor Win/' addons/amxmodx/data/lang/zombie_plague.txt \
+ && sed -i 's/set_hudmessage(0, 0, 200, HUD_EVENT_X/set_hudmessage(0, 200, 0, HUD_EVENT_X/' addons/amxmodx/scripting/zp50/zp50_team_scoring.sma \
  && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > addons/metamod/plugins.ini
 
 # 3. TIG files win over stock ones (.dockerignore keeps local stock files out).
@@ -55,10 +58,11 @@ RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
     done
 
 # 5. YaPB bots: 10 of them, no chat, voice chatter or radio. ZP removes the map objectives, so ignore those too.
-#    ADD keeps the archive's owner, hence the chown.
+#    ADD keeps the archive's owner, hence the chown. The archive has train as an empty file, but YaPB saves into it.
 ADD yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
 USER root
 RUN cd ${HLDS_DIR}/cstrike/addons \
+ && rm yapb/data/train && mkdir yapb/data/train \
  && chown -R steam:steam . \
  && install -d -o steam -g steam /vault \
  && ln -s /vault amxmodx/data/vault \
