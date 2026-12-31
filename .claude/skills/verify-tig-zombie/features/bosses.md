@@ -29,5 +29,5 @@ Preconditions: a run started with `$T up --play`, then the countdown stopped as 
 
 - With `zp_nemesis_health 1200` the change comes at 600 HP, not 1000. That is the rule for small bosses, not a bug.
 - `zp_start_game_mode` does nothing while a mode is running. Check `mode=none` first.
-- How fast the bots find the boss is luck. After a timeout, start the round again once before calling it a failure.
+- How fast the bots find the boss is luck. In two of four 60 to 75 s rounds nobody shot at it and it stayed at full HP. That is not a failure: start two runs at once and repeat. A boss that loses HP below the limit and stays at stage 1 is one.
 - A stage 2 Nemesis with 1000 HP is one that had less than 1000 at the start.
