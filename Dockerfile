@@ -24,7 +24,7 @@ RUN dpkg --add-architecture i386 \
  && rm -rf /var/lib/apt/lists/*
 USER steam
 
-# 1. HLDS + cstrike. steam_legacy: AMXX 1.9 git5215 predates the 2023 anniversary engine.
+# 1. HLDS + cstrike. steam_legacy: the game data of AMXX 1.9 predates the 2023 anniversary engine.
 #    App 90 usually needs several passes before every depot is complete.
 RUN for i in 1 2 3 4 5 6; do \
         ${STEAMCMDDIR}/steamcmd.sh \
@@ -38,9 +38,9 @@ RUN for i in 1 2 3 4 5 6; do \
 
 # 2. AMXX (compiler, core and modules), then Metamod and the Zombie Plague base.
 RUN cd ${HLDS_DIR}/cstrike \
- && for a in base:86574aa7dc38ddf5392cbf8e496749048c483ac0daba01fa8f0d1fba9f84e792 \
-             cstrike:1f3e6de6f83f3c779a7befbd7940329b6bb6227241392588b58baf09a215257d; do \
-        curl -fsSL --retry 3 -o /tmp/amxx.tgz https://www.amxmodx.org/amxxdrop/1.9/amxmodx-1.9.0-dev-git5215-${a%%:*}-linux.tar.gz \
+ && for a in base:1ed6898ced2c1fcf225c288b94effc19917e987b284e42911587738ee3c93699 \
+             cstrike:a2a5ef44bb366a90adf432c708ac49eb63b4b44d7b0de123e8cd52395d27b8e9; do \
+        curl -fsSL --retry 3 -o /tmp/amxx.tgz https://github.com/alliedmodders/amxmodx/releases/download/1.9.0.5303/amxmodx-1.9.0-git5303-${a%%:*}-linux.tar.gz \
          && echo "${a#*:}  /tmp/amxx.tgz" | sha256sum -c && tar xzf /tmp/amxx.tgz && rm /tmp/amxx.tgz || exit 1; \
     done
 COPY --chown=steam:steam vendor/*.zip /tmp/mods/
