@@ -34,7 +34,7 @@
 #define OFFSET_PAINSHOCK 108 // same as zp50_human_armor
 
 new g_purple[3] = { 160, 0, 200 }
-new const SOUND_HURT[] = "player/pl_fallpain3.wav" // CS sound. pl_pain* is the same as a bullet hit
+new const SOUND_HURT[] = "player/bhit_flesh-2.wav" // CS sound, picked by the owner
 
 new g_poisoner[33]
 new g_beat[33]    // counts the seconds, for the pulse
