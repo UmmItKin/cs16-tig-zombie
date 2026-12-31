@@ -69,7 +69,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 
 - [x] AP drain is 3x that of other zombies
 - [x] Hitting a player drains AP first
-- [x] Below 1000 HP becomes G-3 (coded as 500 HP: the same 1000 as G-2 would skip that stage)
+- [x] Below 1000 HP becomes G-3 (the trailer shows HP refilled at every stage)
 - [x] Hand model and body model (stand-in: Boomer)
 - [x] Hurt sound
 - [x] When a human has no AP left, one more hit turns them into a zombie
@@ -79,7 +79,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 
 - [x] HP drain is 3x that of other zombies
 - [x] Hitting a player drains HP and AP at the same time
-- [x] Hand model and body model (stand-in: Boomer with a red glow and the `v_n2` claws)
+- [x] Hand model and body model (stand-in: Boomer with the `v_n2` claws; the trailer's winged body is not in the resource pack)
 - [x] Hurt sound
 - [x] Dies when HP runs out
 - [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
@@ -100,23 +100,33 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Lots of HP
 - [x] 800 HP
 
-## From the reference video (not in the repo yet)
+## From the reference video
 
-Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|biohazard trailer (`hk1.tig.hk:27021`). These are seen on screen or in the title card, not confirmed in code.
+Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|biohazard trailer (`hk1.tig.hk:27021`), sampled every few seconds from start to end.
 
-- [x] Human upgrade plugin (title card)
-- [x] Ability point (SP) system (title card)
-- [x] SP gain: 300 damage gives 1 SP; VIP needs 280 damage (chat tip)
-- [x] Kill popups for "+SP" and "+EXP"; zombie levels seen from 44 to 148
-- [x] Human classes shown: "Immune Leader" and "Special Forces Supporter"
-- [x] Zombie class shown: "G-virus Monster"; G-1 and G-2 labels shown
-- [x] Skill banner: "G-1 uses fatal strike"; alert "G-2 Detected"
-- [ ] Alert "Combiner Detected" (unclear what the Combiner is)
-- [x] In-game shop with timed items, e.g. strong potion (1 hour): `/shop`, saved across map changes
-- [x] `/vip` command for VIP details
-- [x] Chat broadcast of other TIG servers' map and player counts (idle until `configs/zp50_server_list.ini` lists servers)
-- [x] Broadcast granting 999 AP and removing poison (part of the text is unreadable): `/armor`
-- [x] HUD: HP 450 seen on a leader: that is the Immune Leader, Leon stays at 600
+### Copied
+
+- [x] Leader HUD: `HP | SP | RP | ATK` and `Level | EXP | Combo`; ATK reads 無限 with the Desert Eagle, which has 7 rounds and no spare ones
+- [x] Spectator HUD: SP, level and EXP of the watched player
+- [x] Kills: +3 RP, +1 combo, "+ N EXP" (32 to 224); 300 damage gives 1 SP, 280 for VIP
+- [x] Zombies: +1 SP and +8 EXP per human
+- [x] Herb rewards in chat: 紅色草藥 and 金色草藥 (chance and effects are guesses)
+- [x] "G-virus Monster Detected", "G-2 Detected !!!", "G-3 Detected !!!"
+- [x] "G-1 使用致命一擊" and "G-1 的致命一擊被擋住" (that AP is what blocks it is a guess)
+- [x] New G stage: full HP, 5 SP less, magenta glow and no damage for a few seconds
+- [x] G-Monster HP: 650 per player (16250 with 25 players)
+- [x] The four chat tips, the shop line (體力藥水, 1小時) and the two-line server broadcast
+- [x] Green name of the player under the crosshair
+- [x] TIG logo while spectating
+- [x] Colored light areas on a dark map (positions are guesses)
+- [x] Class names in red: the video editor added these as captions, here they are HUD text
+
+### Not copied
+
+- [ ] "Morpheus Detected" and "Combiner Detected": special zombies the trailer never explains. Hunter uses the same alert for now
+- [ ] `/hats` and what RP buys: only typed in chat, no hat is visible
+- [ ] G-1, G-2 and G-3 bodies, the AK-47 with blue stripes and the revolver: no such models in the resource pack
+- [ ] Map `zm_toxic_house`, named in the credits
 
 ## Custom features (not TiG)
 

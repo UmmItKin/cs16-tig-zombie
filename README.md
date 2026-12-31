@@ -40,6 +40,8 @@ Each round picks three Leaders:
 - **Claire Redfield**
 - **Ada Wong**
 
+A fourth player becomes the trailer's **免疫者 Leader** (Immune Leader).
+
 #### RE2 mode settings
 
 When RPD Leon Kennedy is within 1 metre of Ada, Leon's ATK rises by 30%. This recreates the story beat in the original game where Ada needs Leon to hurry and rescue her.
@@ -72,6 +74,7 @@ cstrike/
 │       ├── zp50_item_healthkit.sma     # Health kit HP 100 / HP 300 (blue screen fade)
 │       ├── zp50_item_infection_bomb.sma # Infection bomb (zombie hits drain armor)
 │       ├── zp50_zombie_stages.sma      # N-1/N-2 and G-1/G-2/G-3 rules
+│       ├── zp50_map_lights.sma         # Colored light areas from the trailer
 │       ├── zp50_nemesis_moves.sma      # N line: RPG (R), berserk (G), hit sounds
 │       ├── zp50_gvirus_monster.sma     # G line: models, hurt sound, poison grenade
 │       ├── zp50_sp_exp.sma             # SP, levels, /shop
