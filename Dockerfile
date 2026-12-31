@@ -8,6 +8,7 @@ RUN cd /usr/share/nginx/html && rm -f *.html && unzip -qo /tmp/zp_resources.zip 
 COPY cstrike/models/ /usr/share/nginx/html/models/
 COPY cstrike/sound/ /usr/share/nginx/html/sound/
 COPY cstrike/sprites/ /usr/share/nginx/html/sprites/
+COPY cstrike/gfx/ /usr/share/nginx/html/gfx/
 RUN chmod -R a+rX /usr/share/nginx/html
 
 FROM cm2network/steamcmd:steam AS server
