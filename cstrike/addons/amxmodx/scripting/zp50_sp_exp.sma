@@ -24,7 +24,6 @@
 #include <zp50_class_zombie>
 #include <zp50_ammopacks>
 
-native tig_poison_cure(id) // zp50_poison
 native tig_atk_infinite(id) // zp50_leader_weapons
 native tig_is_leader(id)    // same
 
@@ -40,7 +39,7 @@ native tig_is_leader(id)    // same
 #define EVOLVE_SP 5          // trailer: every new G stage takes 5 SP
 #define HERB_CHANCE 10       // guess: percent per kill
 #define HERB_GOLD_CHANCE 25  // guess: percent of herbs
-#define HERB_HP 100          // guess: red herb. Gold: full HP, +100 AP, no poison
+#define HERB_HP 100          // guess: red herb. Gold: full HP, +100 AP
 #define EXP_CURVE 16.25      // guess: cap = 16.25 * level^2, within 2% of trailer levels 44, 51, 148
 #define UPGRADE_COST 1       // guess
 #define UPGRADE_ATK 1        // guess: +1% ATK per upgrade
@@ -323,10 +322,7 @@ give_herb(id)
 
 	set_user_health(id, max(hp, gold ? full : min(hp + HERB_HP, full)))
 	if (gold)
-	{
 		set_user_armor(id, get_user_armor(id) + 100)
-		tig_poison_cure(id)
-	}
 
 	get_user_name(id, name, charsmax(name))
 	client_print_color(0, print_team_default, "^3[獎勵] %s 隨機獲得^4%s", name, gold ? "金色草藥" : "紅色草藥")

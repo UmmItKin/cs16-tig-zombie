@@ -6,14 +6,12 @@
 
 	A zombie claw takes AP first. With no AP left it takes HP and poisons: the
 	screen slowly pulses purple, the human glows purple, and HP ticks away. Every
-	tick has a hurt sound (owner's 2021 remake) and a stumble, like a bullet hit.
-	Only when HP runs out does the human turn into a zombie. AGH999, the gold
-	herb or 501 AP are the cure.
+	tick has a hurt sound and a stumble, like a bullet hit. When HP runs out the
+	human turns into a zombie. It never wears off, only AGH999 cures it (the owner).
 
-	The G-virus grenade gives the deadly kind (TiG notes): it does not wear off,
-	and kills below 30 HP.
+	The G-virus grenade gives the deadly kind (TiG notes): it kills below 30 HP.
 
-	Infection bombs and G-2 still infect at once when there is no AP.
+	Nemesis does not poison (the owner). Infection bombs and G-2 still infect at once when there is no AP.
 
 	Must load after zp50_zombie_stages, for its damage multipliers, and before
 	zp50_gamemodes, which infects inside the same damage hook.
@@ -27,19 +25,17 @@
 #include <screenfade_util>
 #include <zp50_core>
 #include <zp50_gamemodes>
+#include <zp50_class_nemesis>
 #include <zp50_class_survivor>
 
 #define POISON_DAMAGE 3    // guess: HP per second
-#define POISON_SECONDS 10  // guess: starts again with every hit
-#define CURE_AP 501        // TiG notes
 #define DEADLY_HP 30       // TiG notes
 #define TASK_POISON 200
 #define OFFSET_PAINSHOCK 108 // same as zp50_human_armor
 
 new g_purple[3] = { 160, 0, 200 }
-new const g_hurt[][] = { "player/pl_pain4.wav", "player/pl_pain5.wav" } // CS sounds
+new const SOUND_HURT[] = "player/pl_fallpain3.wav" // CS sound. pl_pain* is the same as a bullet hit
 
-new g_poison[33] // seconds left
 new g_poisoner[33]
 new g_beat[33]    // counts the seconds, for the pulse
 new bool:g_deadly[33]
@@ -47,8 +43,7 @@ new g_claw_victim, g_claw_hp, Float:g_claw_damage // the claw hit being handled 
 
 public plugin_precache()
 {
-	for (new i = 0; i < sizeof g_hurt; i++)
-		precache_sound(g_hurt[i])
+	precache_sound(SOUND_HURT)
 }
 
 public plugin_init()
@@ -64,7 +59,6 @@ public plugin_natives()
 {
 	register_native("tig_poison_add", "native_poison_add")
 	register_native("tig_poison_cure", "native_poison_cure")
-	register_native("tig_poison_get", "native_poison_get")
 }
 
 public native_poison_add(plugin, params)
@@ -75,7 +69,6 @@ public native_poison_add(plugin, params)
 	poison(id, get_param(2))
 }
 public native_poison_cure(plugin, params) cure_poison(get_param(1))
-public native_poison_get(plugin, params) return g_poison[get_param(1)]
 
 public zp_fw_core_infect(id, attacker) cure_poison(id)
 public zp_fw_core_cure(id, attacker) cure_poison(id)
@@ -87,7 +80,7 @@ public fw_Killed_Post(id) cure_poison(id)
 public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 {
 	g_claw_victim = 0
-	if (inflictor != attacker || attacker == victim || !is_user_alive(attacker) || !zp_core_is_zombie(attacker) || zp_core_is_zombie(victim))
+	if (inflictor != attacker || attacker == victim || !is_user_alive(attacker) || !zp_core_is_zombie(attacker) || zp_core_is_zombie(victim) || zp_class_nemesis_get(attacker))
 		return
 
 	g_claw_victim = victim
@@ -123,7 +116,6 @@ public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type
 
 poison(id, attacker)
 {
-	g_poison[id] = POISON_SECONDS
 	g_poisoner[id] = attacker
 	set_user_rendering(id, kRenderFxGlowShell, 255, 0, 255, kRenderNormal, 25)
 
@@ -144,14 +136,6 @@ public poison_tick(taskid)
 {
 	new id = taskid - TASK_POISON
 
-	if (get_user_armor(id) >= CURE_AP)
-	{
-		cure_poison(id)
-		return
-	}
-
-	if (!g_deadly[id])
-		g_poison[id]--
 	g_beat[id]++
 	pulse(id, g_beat[id] % 2 ? FFADE_IN : FFADE_OUT)
 
@@ -172,9 +156,7 @@ public poison_tick(taskid)
 	// ponytail: poison alone never kills where infection is off, so nobody needs the frag for it
 	set_user_health(id, max(hp, 1))
 	set_pdata_float(id, OFFSET_PAINSHOCK, 0.5)
-	emit_sound(id, CHAN_BODY, g_hurt[random(sizeof g_hurt)], 1.0, ATTN_NORM, 0, PITCH_NORM) // not the voice channel: that would cut off "Reloading!"
-	if (g_poison[id] <= 0)
-		cure_poison(id)
+	emit_sound(id, CHAN_BODY, SOUND_HURT, 1.0, ATTN_NORM, 0, PITCH_NORM) // not the voice channel: that would cut off "Reloading!"
 }
 
 // Same rules as ZP's own claw infection: not the last human, not the survivor
@@ -185,10 +167,9 @@ bool:can_be_infected(id)
 
 cure_poison(id)
 {
-	if (!g_poison[id] && !task_exists(id + TASK_POISON))
+	if (!task_exists(id + TASK_POISON))
 		return
 
-	g_poison[id] = 0
 	g_beat[id] = 0
 	g_deadly[id] = false
 	remove_task(id + TASK_POISON)
