@@ -8,7 +8,8 @@
 	still hit them: the others are only not solid while a player's own move runs.
 
 	Two players inside each other can become enemies when one is infected. Such
-	a pair stays passable until it is apart, or both would be stuck.
+	a pair stays passable until it is apart, or both would be stuck. Enemies who
+	only run into each other never become passable.
 
 ================================================================================*/
 
@@ -16,15 +17,50 @@
 #include <fakemeta>
 #include <zp50_core>
 
-new g_ghosts // one bit per player that is not solid right now
+new g_ghosts    // one bit per player that is not solid right now
+new g_side[33]  // last frame: 0 = dead, 1 = human, 2 = zombie
+new g_stuck[33] // one bit per enemy this player was inside of when they became enemies
 
 public plugin_init()
 {
 	register_plugin("[ZP] Semiclip", "1.0", "TIG")
 
+	register_forward(FM_StartFrame, "fw_StartFrame")
 	register_forward(FM_PlayerPreThink, "fw_PreThink")
 	register_forward(FM_PlayerPostThink, "fw_PostThink")
 	register_forward(FM_AddToFullPack, "fw_AddToFullPack_Post", 1)
+}
+
+// Check positions here and not in PreThink: there the engine has moved everyone else back
+// in time (lag compensation), so a chaser would look like it is inside the one it chases.
+public fw_StartFrame()
+{
+	new side[33]
+	for (new i = 1; i <= MaxClients; i++)
+		side[i] = is_user_alive(i) ? 1 + zp_core_is_zombie(i) : 0
+
+	for (new i = 1; i < MaxClients; i++)
+	{
+		for (new j = i + 1; j <= MaxClients; j++)
+		{
+			if (!side[i] || !side[j] || side[i] == side[j])
+				continue
+			if (side[i] == g_side[i] && side[j] == g_side[j] && !(g_stuck[i] & (1 << (j & 31))))
+				continue
+
+			if (is_inside(i, j))
+			{
+				g_stuck[i] |= 1 << (j & 31)
+				g_stuck[j] |= 1 << (i & 31)
+			}
+			else
+			{
+				g_stuck[i] &= ~(1 << (j & 31))
+				g_stuck[j] &= ~(1 << (i & 31))
+			}
+		}
+	}
+	g_side = side
 }
 
 public fw_PreThink(id)
@@ -74,10 +110,12 @@ public fw_AddToFullPack_Post(es, e, ent, host, flags, player, set)
 
 bool:can_pass(id, other)
 {
-	if (zp_core_is_zombie(id) == zp_core_is_zombie(other))
-		return true
+	return zp_core_is_zombie(id) == zp_core_is_zombie(other) || (g_stuck[id] & (1 << (other & 31))) != 0
+}
 
-	// Enemies: only while their boxes are inside each other. Touching is not inside.
+// Touching is not inside
+bool:is_inside(id, other)
+{
 	new Float:origin[2][3], Float:mins[2][3], Float:maxs[2][3], pair[2]
 	pair[0] = id
 	pair[1] = other
