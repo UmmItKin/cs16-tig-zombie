@@ -24,7 +24,7 @@
 #include <zp50_class_nemesis>
 #include <zp50_ammopacks>
 
-native tig_poison_cure(id) // zp50_gvirus_monster
+native tig_poison_cure(id) // zp50_poison
 native tig_atk_infinite(id) // zp50_leader_weapons
 
 // Values from the trailer. Lines marked guess are not in the trailer.

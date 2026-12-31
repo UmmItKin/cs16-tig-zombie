@@ -6,8 +6,7 @@
 
 	Every G stage gets its own hand and body model and one G-virus grenade
 	(TODO.md). Stages come from zp50_zombie_stages. The grenade drains AP and
-	poisons humans: HP ticks away with a cough, down to 1 HP. A 999 AP purchase
-	(/armor) removes the poison.
+	poisons humans (zp50_poison).
 
 	Must load after zp50_item_infection_bomb and zp50_zombie_sounds: this plugin
 	overrides their grenade type and pain sound for the G line.
@@ -21,16 +20,13 @@
 #include <hamsandwich>
 #include <cs_player_models_api>
 #include <cs_weap_models_api>
-#include <screenfade_util>
 #include <zp50_core>
 #include <zp50_class_nemesis>
 
+native tig_poison_add(id, attacker) // zp50_poison
+
 #define GRENADE_RADIUS 240.0      // same as ZP's infection bomb
 #define GRENADE_AP_DRAIN 100      // guess
-#define POISON_DAMAGE 3           // guess: HP per second
-#define POISON_SECONDS 10         // guess
-
-#define TASK_POISON 200
 
 const PEV_NADE_TYPE = pev_flTimeStepSound // ZP's custom grenade field
 const NADE_TYPE_GVIRUS = 5555
@@ -47,16 +43,10 @@ new const g_pain[][] = {
 	"zombie_plague/TIG_SOUND/hulk_pain_12.wav",
 	"zombie_plague/TIG_SOUND/hulk_pain_13.wav"
 }
-new const g_cough[][] = {
-	"zombie_plague/TIG_SOUND/cough1.wav",
-	"zombie_plague/TIG_SOUND/cough2.wav",
-	"zombie_plague/TIG_SOUND/cough3.wav"
-}
 new const SOUND_EXPLODE[] = "zombie_plague/TIG_SOUND/zombie_bomb_exp.wav"
 
 new g_spr_explosion
 new g_stage[33] // 0 = not the G-Virus Monster
-new g_poison[33] // seconds left
 
 public plugin_precache()
 {
@@ -69,8 +59,6 @@ public plugin_precache()
 	}
 	for (i = 0; i < sizeof g_pain; i++)
 		precache_sound(g_pain[i])
-	for (i = 0; i < sizeof g_cough; i++)
-		precache_sound(g_cough[i])
 	precache_sound(SOUND_EXPLODE)
 	g_spr_explosion = precache_model("sprites/zombie_plague/zombiebomb_exp.spr")
 }
@@ -84,15 +72,6 @@ public plugin_init()
 	RegisterHam(Ham_Think, "grenade", "fw_ThinkGrenade")
 	RegisterHam(Ham_Killed, "player", "fw_Killed_Post", 1)
 }
-
-public plugin_natives()
-{
-	register_native("tig_poison_cure", "native_poison_cure")
-	register_native("tig_poison_get", "native_poison_get")
-}
-
-public native_poison_cure(plugin, params) cure_poison(get_param(1))
-public native_poison_get(plugin, params) return g_poison[get_param(1)]
 
 // Fired by zp50_zombie_stages
 public tig_fw_zombie_stage(id, stage)
@@ -124,7 +103,6 @@ public fw_Killed_Post(id)
 reset_player(id)
 {
 	g_stage[id] = 0
-	cure_poison(id)
 }
 
 public fw_EmitSound(id, channel, const sample[], Float:volume, Float:attn, flags, pitch)
@@ -191,35 +169,8 @@ explode(ent)
 			continue
 
 		set_user_armor(victim, max(get_user_armor(victim) - GRENADE_AP_DRAIN, 0))
-		g_poison[victim] = POISON_SECONDS
-		if (!task_exists(victim + TASK_POISON))
-			set_task(1.0, "poison_tick", victim + TASK_POISON, _, _, "b")
+		tig_poison_add(victim, pev(ent, pev_owner))
 	}
 
 	engfunc(EngFunc_RemoveEntity, ent)
-}
-
-public poison_tick(taskid)
-{
-	new id = taskid - TASK_POISON
-	if (!is_user_alive(id) || zp_core_is_zombie(id))
-	{
-		cure_poison(id)
-		return
-	}
-
-	// ponytail: poison never kills, so nobody needs the frag for it
-	set_user_health(id, max(get_user_health(id) - POISON_DAMAGE, 1))
-	UTIL_ScreenFade(id, {0, 120, 0}, 0.4, 0.1, 90)
-	if (g_poison[id] % 4 == 0)
-		emit_sound(id, CHAN_VOICE, g_cough[random(sizeof g_cough)], 1.0, ATTN_NORM, 0, PITCH_NORM)
-
-	if (--g_poison[id] <= 0)
-		cure_poison(id)
-}
-
-cure_poison(id)
-{
-	g_poison[id] = 0
-	remove_task(id + TASK_POISON)
 }

@@ -18,6 +18,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Fall damage sound
 - [x] Right-click knife knocks back zombies
 - [x] Reload plays a RELOADING sound (stand-in: synthetic male and female voice, not L4D2)
+- [x] No AP left: a claw takes HP and poisons (purple pulsing screen, purple glow, 3 HP/s for 10 s, both guesses); HP at 0 turns into a zombie. AGH999 cures it
 
 ### Male Leader: Leon
 
