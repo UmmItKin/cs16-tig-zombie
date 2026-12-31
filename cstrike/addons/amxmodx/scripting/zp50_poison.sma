@@ -5,8 +5,9 @@
 	------------------------------------
 
 	A zombie claw takes AP first. With no AP left it takes HP and poisons: the
-	screen slowly pulses purple, the human glows purple and coughs, and HP ticks
-	away. Only when HP runs out does the human turn into a zombie. AGH999, the gold
+	screen slowly pulses purple, the human glows purple, and HP ticks away. Every
+	tick has a hurt sound (owner's 2021 remake) and a stumble, like a bullet hit.
+	Only when HP runs out does the human turn into a zombie. AGH999, the gold
 	herb or 501 AP are the cure.
 
 	The G-virus grenade gives the deadly kind (TiG notes): it does not wear off,
@@ -20,6 +21,7 @@
 ================================================================================*/
 
 #include <amxmodx>
+#include <fakemeta>
 #include <fun>
 #include <hamsandwich>
 #include <screenfade_util>
@@ -32,24 +34,21 @@
 #define CURE_AP 501        // TiG notes
 #define DEADLY_HP 30       // TiG notes
 #define TASK_POISON 200
+#define OFFSET_PAINSHOCK 108 // same as zp50_human_armor
 
 new g_purple[3] = { 160, 0, 200 }
-new const g_cough[][] = {
-	"zombie_plague/TIG_SOUND/cough1.wav",
-	"zombie_plague/TIG_SOUND/cough2.wav",
-	"zombie_plague/TIG_SOUND/cough3.wav"
-}
+new const g_hurt[][] = { "player/pl_pain4.wav", "player/pl_pain5.wav" } // CS sounds
 
 new g_poison[33] // seconds left
 new g_poisoner[33]
-new g_beat[33]    // counts the seconds, for the pulse and the cough
+new g_beat[33]    // counts the seconds, for the pulse
 new bool:g_deadly[33]
 new g_claw_victim, g_claw_hp, Float:g_claw_damage // the claw hit being handled right now
 
 public plugin_precache()
 {
-	for (new i = 0; i < sizeof g_cough; i++)
-		precache_sound(g_cough[i])
+	for (new i = 0; i < sizeof g_hurt; i++)
+		precache_sound(g_hurt[i])
 }
 
 public plugin_init()
@@ -155,8 +154,6 @@ public poison_tick(taskid)
 		g_poison[id]--
 	g_beat[id]++
 	pulse(id, g_beat[id] % 2 ? FFADE_IN : FFADE_OUT)
-	if (g_beat[id] % 4 == 0)
-		emit_sound(id, CHAN_VOICE, g_cough[random(sizeof g_cough)], 1.0, ATTN_NORM, 0, PITCH_NORM)
 
 	new hp = get_user_health(id) - POISON_DAMAGE
 	if (g_deadly[id] && hp < DEADLY_HP)
@@ -174,6 +171,8 @@ public poison_tick(taskid)
 
 	// ponytail: poison alone never kills where infection is off, so nobody needs the frag for it
 	set_user_health(id, max(hp, 1))
+	set_pdata_float(id, OFFSET_PAINSHOCK, 0.5)
+	emit_sound(id, CHAN_BODY, g_hurt[random(sizeof g_hurt)], 1.0, ATTN_NORM, 0, PITCH_NORM) // not the voice channel: that would cut off "Reloading!"
 	if (g_poison[id] <= 0)
 		cure_poison(id)
 }
