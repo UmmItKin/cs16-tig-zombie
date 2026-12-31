@@ -4,10 +4,10 @@
 	-*- [ZP] Human: Knife Knockback, Fall & Reload -*-
 	-------------------------------------------------
 
-	From TODO.md: a fall that hurts plays a pain sound (male for Leon, female for
-	Claire and Ada), reloading calls out "Reloading!", and the knife's right click
-	knocks back the zombie in front. Distance, push strength and the sound files
-	are guesses.
+	A fall that hurts plays a pain sound, leaders have their own male or female one
+	for every hit, reloading calls out "Reloading!", and the knife's right click
+	knocks back the zombie in front and gives 1 SP. Distance and push strength are
+	guesses.
 
 ================================================================================*/
 
@@ -17,34 +17,57 @@
 #include <hamsandwich>
 #include <zp50_core>
 #include <zp50_class_human>
+#include <zp50_ammopacks>
+
+native tig_is_leader(id)        // zp50_leader_weapons
+native tig_zombie_stage_get(id) // zp50_zombie_stages
 
 #define DMG_FALL_BIT (1<<5)      // engine DMG_FALL
 #define KNIFE_RANGE 64.0         // guess
 #define KNIFE_KNOCKBACK 400.0    // guess
 
 #define RELOAD_VOICE_GAP 5.0     // guess: a shotgun reloads shell by shell, call out once
-#define PITCH_FEMALE 130         // guess
+#define PAIN_GAP 1.0             // guess: seconds between two hurt sounds of a leader
 
 const m_fInReload = 54
 const m_fInSpecialReload = 55
 const LINUX_WEAPON_DIFF = 4
 const NO_RELOAD = (1<<2)|(1<<CSW_HEGRENADE)|(1<<CSW_SMOKEGRENADE)|(1<<CSW_C4)|(1<<CSW_FLASHBANG)|(1<<CSW_KNIFE)
 
-// ponytail: stock CS sounds, and one male grunt pitched up for the women. Swap in TIG files when they exist.
+// Files from the old TiG collection
 new const sound_fall[] = "player/pl_fallpain3.wav"
-new const sound_fall_leader[] = "player/pl_pain5.wav"
-// ponytail: synthetic voice, the L4D2 lines are not in the resource pack
-new const sound_reload_male[] = "zombie_plague/TIG_SOUND/reloading_m.wav"
-new const sound_reload_female[] = "zombie_plague/TIG_SOUND/reloading_f.wav"
+new const g_pain_male[][] = {
+	"zombie_plague/TIG_SOUND/pain_m1.wav",
+	"zombie_plague/TIG_SOUND/pain_m2.wav",
+	"zombie_plague/TIG_SOUND/pain_m3.wav"
+}
+new const g_pain_female[][] = {
+	"zombie_plague/TIG_SOUND/pain_f1.wav",
+	"zombie_plague/TIG_SOUND/pain_f2.wav",
+	"zombie_plague/TIG_SOUND/pain_f3.wav"
+}
+new const g_reload_male[][] = {
+	"zombie_plague/TIG_SOUND/reloading_m1.wav",
+	"zombie_plague/TIG_SOUND/reloading_m2.wav",
+	"zombie_plague/TIG_SOUND/reloading_m3.wav",
+	"zombie_plague/TIG_SOUND/reloading_m4.wav"
+}
+new const g_reload_female[][] = {
+	"zombie_plague/TIG_SOUND/reloading_f1.wav",
+	"zombie_plague/TIG_SOUND/reloading_f2.wav",
+	"zombie_plague/TIG_SOUND/reloading_f3.wav"
+}
 
-new Float:g_next_reload[33]
+new Float:g_next_reload[33], Float:g_next_pain[33]
 
 public plugin_precache()
 {
+	new i
 	precache_sound(sound_fall)
-	precache_sound(sound_fall_leader)
-	precache_sound(sound_reload_male)
-	precache_sound(sound_reload_female)
+	for (i = 0; i < sizeof g_pain_male; i++) precache_sound(g_pain_male[i])
+	for (i = 0; i < sizeof g_pain_female; i++) precache_sound(g_pain_female[i])
+	for (i = 0; i < sizeof g_reload_male; i++) precache_sound(g_reload_male[i])
+	for (i = 0; i < sizeof g_reload_female; i++) precache_sound(g_reload_female[i])
 }
 
 public plugin_init()
@@ -65,6 +88,7 @@ public plugin_init()
 public client_putinserver(id)
 {
 	g_next_reload[id] = 0.0
+	g_next_pain[id] = 0.0
 }
 
 bool:is_class(id, const name[])
@@ -88,20 +112,34 @@ public fw_Reload_Post(ent)
 		return HAM_IGNORED
 
 	g_next_reload[id] = get_gametime() + RELOAD_VOICE_GAP
-	emit_sound(id, CHAN_VOICE, is_female(id) ? sound_reload_female : sound_reload_male, 1.0, ATTN_IDLE, 0, PITCH_NORM)
+	if (is_female(id))
+		emit_sound(id, CHAN_VOICE, g_reload_female[random(sizeof g_reload_female)], 1.0, ATTN_IDLE, 0, PITCH_NORM)
+	else
+		emit_sound(id, CHAN_VOICE, g_reload_male[random(sizeof g_reload_male)], 1.0, ATTN_IDLE, 0, PITCH_NORM)
 	return HAM_IGNORED
 }
 
+// Any fall that hurts, and every hit on a leader
 public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type)
 {
-	if (damage > 0.0 && (damage_type & DMG_FALL_BIT) && is_user_alive(victim) && !zp_core_is_zombie(victim))
+	if (damage <= 0.0 || !is_user_alive(victim) || zp_core_is_zombie(victim))
+		return HAM_IGNORED
+
+	if (!tig_is_leader(victim))
 	{
-		if (is_female(victim))
-			emit_sound(victim, CHAN_VOICE, sound_fall_leader, 1.0, ATTN_NORM, 0, PITCH_FEMALE)
-		else
-			emit_sound(victim, CHAN_VOICE, is_class(victim, "RPD Leon Kennedy") ? sound_fall_leader : sound_fall, 1.0, ATTN_NORM, 0, PITCH_NORM)
+		if (damage_type & DMG_FALL_BIT)
+			emit_sound(victim, CHAN_VOICE, sound_fall, 1.0, ATTN_NORM, 0, PITCH_NORM)
+		return HAM_IGNORED
 	}
 
+	if (get_gametime() < g_next_pain[victim])
+		return HAM_IGNORED
+
+	g_next_pain[victim] = get_gametime() + PAIN_GAP
+	if (is_female(victim))
+		emit_sound(victim, CHAN_VOICE, g_pain_female[random(sizeof g_pain_female)], 1.0, ATTN_NORM, 0, PITCH_NORM)
+	else
+		emit_sound(victim, CHAN_VOICE, g_pain_male[random(sizeof g_pain_male)], 1.0, ATTN_NORM, 0, PITCH_NORM)
 	return HAM_IGNORED
 }
 
@@ -131,6 +169,8 @@ public fw_KnifeSecondary_Post(ent)
 	{
 		velocity_by_aim(id, floatround(KNIFE_KNOCKBACK), dir)
 		set_pev(hit, pev_velocity, dir)
+		if (!tig_zombie_stage_get(hit)) // TiG notes: +1 SP, not for bosses
+			zp_ammopacks_set(id, zp_ammopacks_get(id) + 1)
 	}
 
 	return HAM_IGNORED

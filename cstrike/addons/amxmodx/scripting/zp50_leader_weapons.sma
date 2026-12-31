@@ -10,6 +10,8 @@
 	Leon's ATK is +30% while Ada is within 1 metre. Leon starts with 500 AP,
 	Claire with 600 AP, and both get fire, frost and flare grenades (TODO.md). The
 	loadouts of Ada and the Immune Leader are guesses.
+	The Desert Eagle looks like a revolver (trailer). Claire and Ada have the CSO
+	female hands (TODO.md).
 
 ================================================================================*/
 
@@ -18,6 +20,7 @@
 #include <engine>
 #include <fun>
 #include <hamsandwich>
+#include <cs_weap_models_api>
 #include <zp50_core>
 #include <zp50_class_human>
 #include <zp50_class_nemesis>
@@ -30,8 +33,30 @@
 
 #define LOADOUT_DELAY 0.2    // ZP's buy menu hands out weapons 0.1s after the cure
 
+new const MODEL_REVOLVER_MALE[] = "models/zombie_plague/TIG_MODEL/v_revolver_m.mdl"
+new const MODEL_REVOLVER_FEMALE[] = "models/zombie_plague/TIG_MODEL/v_revolver_f.mdl"
+new const MODEL_REVOLVER_P[] = "models/zombie_plague/TIG_MODEL/p_revolver.mdl"
+
+new const g_female_weapon[] = { CSW_AK47, CSW_KNIFE, CSW_HEGRENADE, CSW_FLASHBANG, CSW_SMOKEGRENADE }
+new const g_female_model[][] = {
+	"models/zombie_plague/TIG_MODEL/v_f_ak47.mdl",
+	"models/zombie_plague/TIG_MODEL/v_f_knife.mdl",
+	"models/zombie_plague/TIG_MODEL/v_f_hegrenade.mdl",
+	"models/zombie_plague/TIG_MODEL/v_f_flashbang.mdl",
+	"models/zombie_plague/TIG_MODEL/v_f_smokegrenade.mdl"
+}
+
 new g_hclass_leon, g_hclass_claire, g_hclass_ada, g_hclass_immune
 new bool:g_was_leader[33]
+
+public plugin_precache()
+{
+	precache_model(MODEL_REVOLVER_MALE)
+	precache_model(MODEL_REVOLVER_FEMALE)
+	precache_model(MODEL_REVOLVER_P)
+	for (new i = 0; i < sizeof g_female_model; i++)
+		precache_model(g_female_model[i])
+}
 
 public plugin_init()
 {
@@ -40,7 +65,17 @@ public plugin_init()
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage_Pre")
 }
 
-public plugin_natives() register_native("tig_atk_infinite", "native_atk_infinite")
+public plugin_natives()
+{
+	register_native("tig_atk_infinite", "native_atk_infinite")
+	register_native("tig_is_leader", "native_is_leader")
+}
+
+public native_is_leader(plugin, params)
+{
+	new id = get_param(1)
+	return is_user_alive(id) && !zp_core_is_zombie(id) && is_leader(id)
+}
 
 // Trailer: the HUD shows infinite ATK while a leader holds the Desert Eagle
 public native_atk_infinite(plugin, params)
@@ -87,7 +122,13 @@ public zp_fw_core_cure_post(id, attacker)
 {
 	// Leader AP must not carry over when the player survives into the next round
 	if (g_was_leader[id])
+	{
 		set_user_armor(id, 0)
+		// ZP sets the knife and grenade models itself on every cure
+		cs_reset_player_view_model(id, CSW_DEAGLE)
+		cs_reset_player_weap_model(id, CSW_DEAGLE)
+		cs_reset_player_view_model(id, CSW_AK47)
+	}
 	g_was_leader[id] = false
 
 	remove_task(id)
@@ -101,6 +142,13 @@ public give_loadout(id)
 
 	g_was_leader[id] = true
 
+	new classid = zp_class_human_get_current(id)
+	new bool:female = classid == g_hclass_claire || classid == g_hclass_ada
+	cs_set_player_view_model(id, CSW_DEAGLE, female ? MODEL_REVOLVER_FEMALE : MODEL_REVOLVER_MALE)
+	cs_set_player_weap_model(id, CSW_DEAGLE, MODEL_REVOLVER_P)
+	for (new i = 0; female && i < sizeof g_female_weapon; i++)
+		cs_set_player_view_model(id, g_female_weapon[i], g_female_model[i])
+
 	// A full weapon slot would leave the new gun on the floor
 	strip_user_weapons(id)
 	give_item(id, "weapon_knife")
@@ -109,7 +157,6 @@ public give_loadout(id)
 	cs_set_user_bpammo(id, CSW_DEAGLE, 0)
 	cs_set_user_bpammo(id, CSW_AK47, 90)
 
-	new classid = zp_class_human_get_current(id)
 	if (classid == g_hclass_ada)
 		return
 
