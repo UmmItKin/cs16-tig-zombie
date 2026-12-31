@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Launch, drive and stop a private TIG zombie server. See ../SKILL.md."""
+import argparse, hashlib, json, os, re, secrets, socket, subprocess, sys, time, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[4]
+DRIVER = Path(__file__).resolve().parent / "driver"
+RUNS = ROOT / "local/verify"  # gitignored
+LABEL = "tig-verify"
+BOTS = 10
+WEB_DIRS = ("models", "sound", "sprites", "gfx", "maps")
+
+
+def sh(*cmd, check=True):
+    p = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=ROOT)
+    out = p.stdout.decode("utf-8", "replace")
+    if check and p.returncode:
+        sys.exit(f"{' '.join(cmd[:3])} failed:\n{out[-3000:]}")
+    return out
+
+
+def source_id():
+    """Hash of everything that goes into the images, so doctor can spot a stale instance."""
+    h = hashlib.sha256()
+    files = [ROOT / "Dockerfile", ROOT / "docker-entrypoint.sh", *DRIVER.iterdir()]
+    files += [f for d in ("cstrike", "vendor") for f in (ROOT / d).rglob("*") if f.is_file()]
+    for f in sorted(files):
+        h.update(str(f.relative_to(ROOT)).encode() + b"\0" + hashlib.sha256(f.read_bytes()).digest())
+    return h.hexdigest()[:12]
+
+
+def load():
+    run = os.environ.get("TIG_RUN")
+    if not run:
+        cur = RUNS / "current"
+        run = cur.read_text().strip() if cur.exists() else sys.exit("no run yet: start one with `tig up`")
+    f = RUNS / run / "run.json"
+    return json.loads(f.read_text()) if f.exists() else sys.exit(f"unknown run {run}")
+
+
+def port_of(name, port):
+    return int(sh("docker", "port", name, port).split()[0].rsplit(":", 1)[1])
+
+
+def ask(port, packet, quiet=0.3):
+    """Send one connectionless packet and join the replies until the server is quiet."""
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.connect(("127.0.0.1", port))
+        s.settimeout(3)
+        s.send(b"\xff\xff\xff\xff" + packet)
+        got = []
+        try:
+            while True:
+                got.append(s.recv(65535)[4:])
+                s.settimeout(quiet)
+        except (TimeoutError, ConnectionRefusedError):
+            return got
+
+
+def rcon(r, command):
+    challenge = ask(r["port"], b"challenge rcon\n", 0.05)
+    if not challenge:
+        return None
+    number = challenge[0].split()[2].rstrip(b"\0").decode()
+    got = ask(r["port"], f'rcon {number} "{r["rcon"]}" {command}\n'.encode())
+    return b"".join(p[1:].rstrip(b"\0") for p in got).decode("utf-8", "replace")
+
+
+def note(r, text):
+    with open(RUNS / r["run"] / "transcript.log", "a") as f:
+        f.write(f"[{time.strftime('%H:%M:%S')}] {text.rstrip()}\n")
+
+
+def errors(r):
+    return sh("docker", "exec", r["name"], "sh", "-c", "cat cstrike/addons/amxmodx/logs/error* 2>/dev/null", check=False).strip()
+
+
+def up(a):
+    if not re.fullmatch(r"\w*", a.admin):
+        sys.exit("--admin takes letters, digits and _ only")
+    run = time.strftime("%m%d-%H%M%S-") + secrets.token_hex(2)
+    d = RUNS / run
+    d.mkdir(parents=True)
+    name = f"tig-verify-{run}"
+    r = {"run": run, "name": name, "rcon": secrets.token_hex(12), "source": source_id(), "map": a.map}
+    start = time.time()
+    log = sh("docker", "build", "-t", "tig-verify-base", "--target", "server", ".")
+    log += sh("docker", "build", "-t", "tig-verify", "--build-arg", "BASE=tig-verify-base", str(DRIVER))
+    fastdl = ""
+    if a.web:
+        log += sh("docker", "build", "-t", "tig-verify-web", "--target", "fastdl", ".")
+        r["web"] = name + "-web"
+        sh("docker", "run", "-d", "--name", r["web"], "--label", f"{LABEL}={run}", "-p", "127.0.0.1::80", "tig-verify-web")
+        r["web_port"] = port_of(r["web"], "80/tcp")
+        fastdl = f"http://127.0.0.1:{r['web_port']}/"
+    (d / "build.log").write_text(log)
+    sh("docker", "run", "-dit", "--name", name, "--label", f"{LABEL}={run}", "-p", "127.0.0.1::27015/udp",
+       "-e", f"MAP={a.map}", "-e", f"ADMIN_NAME={a.admin}", "-e", f"FASTDL_URL={fastdl}",
+       "tig-verify", "+rcon_password", r["rcon"], "+yb_freeze_bots", "0" if a.play else "1")
+    r["port"] = port_of(name, "27015/udp")
+    (d / "run.json").write_text(json.dumps(r, indent=1))
+    (RUNS / "current").write_text(run)
+    wait_ready(r)
+    if a.admin:
+        add_admin(r, a.admin)
+    print(f"ready in {time.time() - start:.0f}s: run {run}, server 127.0.0.1:{r['port']}" + (f", files {fastdl}" if fastdl else ""))
+    print(f"evidence: {d}")
+
+
+def wait_ready(r):
+    end = time.time() + 90
+    while time.time() < end:
+        if (rcon(r, "tt_state") or "").count("alive=1") >= BOTS:
+            return
+        time.sleep(1)
+    sys.exit(f"not ready after 90s, see `docker logs {r['name']}`. Run `tig down` before trying again.")
+
+
+def add_admin(r, name):
+    """One more bot, with the admin's name. The quota goes up last, or a random bot takes the place."""
+    rcon(r, f"yb add 100 2 2 3 {name}")
+    rcon(r, f"yb_quota {BOTS + 1}")
+    end = time.time() + 20
+    while time.time() < end:
+        if re.search(rf"^#\d+ {name} .*admin=1", rcon(r, "tt_state") or "", re.M | re.I):
+            return
+        time.sleep(0.5)
+    sys.exit(f"the bot {name} did not join as admin. Run `tig down` before trying again.")
+
+
+def doctor(a):
+    r, bad = load(), []
+
+    def check(ok, text):
+        print(("ok    " if ok else "FAIL  ") + text)
+        if not ok:
+            bad.append(text)
+
+    state = sh("docker", "inspect", "-f", "{{.State.Running}} {{index .Config.Labels \"" + LABEL + "\"}}", r["name"], check=False).strip()
+    check(state == f"true {r['run']}", f"container {r['name']} is running and belongs to this run")
+    if bad:
+        sys.exit(1)
+    check(r["source"] == source_id(), "built from the files in the checkout now")
+    state = rcon(r, "tt_state") or ""
+    check(state.count("alive=") >= BOTS, f"rcon and driver answer: {state.splitlines()[0] if state else 'nothing'}")
+    listed = sh("docker", "exec", r["name"], "sh", "-c", "cat cstrike/addons/amxmodx/configs/plugins-zp50_ammopacks.ini")
+    want = len(re.findall(r"^\w+\.amxx", listed, re.M))
+    plugins = re.findall(r"^ *\[ *\d+\] (.{23}).* (\w+) *$", rcon(r, "amxx plugins") or "", re.M)
+    # ZP pauses the game mode plugins outside their own rounds
+    broken = [n.strip() for n, s in plugins if s not in ("running", "debug") and not (s == "paused" and "Game Mode" in n)]
+    check(len(plugins) > want and not broken, f"{len(plugins)} plugins loaded, {want} of them from the TIG list, broken: {broken or 'none'}")
+    err = errors(r)
+    check(not err, "no AMXX error log" + (":\n" + err[-1500:] if err else ""))
+    sys.exit(bool(bad))
+
+
+def run_rcon(a):
+    r, command = load(), " ".join(a.command)
+    out = rcon(r, command)
+    if out is None:
+        sys.exit("no answer, run `tig doctor`")
+    note(r, f"> {command}\n{out}")
+    print(out.rstrip())
+
+
+def wait(a):
+    r, end = load(), time.time() + a.timeout
+    while True:
+        out = rcon(r, a.cmd) or ""
+        hit = re.search(a.regex, out, re.M)
+        if hit or time.time() > end:
+            note(r, f"> wait '{a.regex}' on {a.cmd}: {'matched' if hit else 'TIMEOUT'}\n{out}")
+            print(out.rstrip())
+            sys.exit(None if hit else f"TIMEOUT after {a.timeout}s: {a.regex}")
+        time.sleep(0.5)
+
+
+def events(a):
+    print("\n".join(l.strip() for l in sh("docker", "logs", load()["name"]).splitlines() if l.startswith("TT ")))
+
+
+def info(a):
+    """What the server browser of the game shows."""
+    r, query = load(), b"TSource Engine Query\0"
+    got = ask(r["port"], query)
+    if got and got[0][:1] == b"A":
+        got = ask(r["port"], query + got[0][1:5])
+    for p in got:
+        if p[:1] == b"I":
+            name, map_, _, game, rest = p[2:].split(b"\0", 4)
+            text = f"name={name.decode()} map={map_.decode()} game={game.decode()} players={rest[2]}/{rest[3]} bots={rest[4]}"
+            note(r, "> server browser query\n" + text)
+            print(text)
+            return
+    sys.exit(f"no server info in the answer: {got}")
+
+
+def web_check(a):
+    """Download every file a player may need and compare it with the checkout."""
+    r = load()
+    if "web_port" not in r:
+        sys.exit("this run has no file server: start one with `tig up --web`")
+    base = ROOT / "cstrike"
+    files = [f for d in WEB_DIRS for f in (base / d).rglob("*") if f.is_file()] + list(base.glob("*.wad"))
+
+    def same(f):
+        path = str(f.relative_to(base))
+        try:
+            with urllib.request.urlopen(f"http://127.0.0.1:{r['web_port']}/{urllib.parse.quote(path)}", timeout=20) as x:
+                return None if x.read() == f.read_bytes() else f"{path}: different content"
+        except OSError as e:
+            return f"{path}: {e}"
+
+    with ThreadPoolExecutor(8) as pool:
+        bad = [x for x in pool.map(same, files) if x]
+    text = f"{len(files) - len(bad)} of {len(files)} files are served and equal\n" + "\n".join(bad)
+    note(r, "> web-check\n" + text)
+    print(text.rstrip())
+    sys.exit(bool(bad) or not files)
+
+
+def down(a):
+    r = load()
+    d = RUNS / r["run"]
+    (d / "server.log").write_text(sh("docker", "logs", r["name"], check=False).replace(r["rcon"], "***"))
+    (d / "errors.log").write_text(errors(r))
+    for name in filter(None, (r["name"], r.get("web"))):
+        owner = sh("docker", "inspect", "-f", "{{index .Config.Labels \"" + LABEL + "\"}}", name, check=False).strip()
+        if owner == r["run"]:
+            sh("docker", "stop", "-t", "2", name)
+            print(f"stopped {name}")
+    print(f"evidence kept in {d}: " + " ".join(sorted(f.name for f in d.iterdir())))
+
+
+p = argparse.ArgumentParser(description=__doc__)
+sub = p.add_subparsers(required=True)
+c = sub.add_parser("up", help="build the checkout and start a private server"); c.set_defaults(f=up)
+c.add_argument("--map", default="zm_toxic_house")
+c.add_argument("--admin", default="", help="add a bot with this name and make it admin, like ADMIN_NAME in .env")
+c.add_argument("--web", action="store_true", help="also start the file download server")
+c.add_argument("--play", action="store_true", help="let the bots move and fight from the start")
+sub.add_parser("doctor", help="is this instance worth driving?").set_defaults(f=doctor)
+c = sub.add_parser("rcon", help="run a server console command"); c.set_defaults(f=run_rcon)
+c.add_argument("command", nargs=argparse.REMAINDER)
+c = sub.add_parser("wait", help="repeat a command until its output matches"); c.set_defaults(f=wait)
+c.add_argument("regex"); c.add_argument("--cmd", default="tt_state"); c.add_argument("--timeout", type=float, default=30)
+sub.add_parser("events", help="timeline of modes, infections and stages").set_defaults(f=events)
+sub.add_parser("info", help="ask the server like the game's server browser").set_defaults(f=info)
+sub.add_parser("web-check", help="download every custom file and compare it").set_defaults(f=web_check)
+sub.add_parser("down", help="save the logs and stop what `up` started").set_defaults(f=down)
+a = p.parse_args()
+a.f(a)
