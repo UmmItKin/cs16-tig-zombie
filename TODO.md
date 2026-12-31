@@ -1,167 +1,171 @@
 # TODO
 
-## Implemented
+打勾的項目都已經寫好並載入。
 
-- [x] Fire grenade: red flash for half a second, then a red glow for 20 s without flames (trailer 1:29)
-- [x] Frost grenade: cyan flash and glow (trailer 0:53)
-- [x] HP 120 for 5 SP (blue screen fade), up to 200 HP or the class's full HP (the 200 is a guess)
-- [x] AP 100, AP 300, AGH999 (green screen fade)
-- [x] Buy list and SP prices from the TiG notes (`configs/zp_extraitems.ini`); one flare per round
-- [x] Infection bomb: zombie hits drain armor
+- **（估計）**：找不到原版資料，數值是猜的，之後可能要調整。
+- **（指定）**：照專案作者的要求做。
 
-## Gameplay
+## 已完成的物品
 
-Ticked items are coded and loaded. Numbers marked "guess" in the `.sma` files still need tuning.
-Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG collection. "Stand-in" marks the ones neither had.
+- [x] 火彈：紅色閃光半秒，之後紅色發光 20 秒，沒有火焰（影片 1:29）
+- [x] 冰彈：青色閃光和發光（影片 0:53）
+- [x] HP 120，5 SP（畫面閃藍色），最多補到 200 HP 或該類別的滿血（200 是估計）
+- [x] AP 100、AP 300、AGH999（畫面閃綠色）
+- [x] 購買列表和 SP 價錢照 TiG 筆記（`configs/zp_extraitems.ini`）；每局一個光彈
+- [x] 屍彈：喪屍打中人會扣 AP
 
-### Human
+## 玩法
 
-- [x] Fall damage sound
-- [x] Right-click knife knocks back zombies, +1 SP on a normal zombie
-- [x] Reload plays a RELOADING sound (male and female voices from the old collection)
-- [x] No AP left: a claw takes HP and poisons (purple pulsing screen, purple glow, a hurt sound and a stumble every second, 3 HP/s, a guess); HP at 0 turns into a zombie. It never wears off, only AGH999 cures it (the owner). Nemesis does not poison (the owner)
-- [x] Skills (`/skill`): jump, speed, push; with all three, hits push invulnerable zombies and bosses, and body or endurance opens (+5 HP or AP every 3 s from 500 to 600). One point per level and all strengths are guesses
-- [x] All three skills give +1% ATK ("提升槍械基本傷害 100" in the notes)
-- [x] Leaders and Supporters pay no SP for guns, ammo and ice bombs
-- [x] No classes before the zombies appear, only pistols and no guns in the shop (the owner)
+模型和聲音來自 `tig-zombie-mod-remake-oo` 和作者以前收藏的 TiG 檔案。寫著「代替」的，是兩邊都找不到原版。
 
-### Male Leader: Leon
+### 人類
 
-- [x] Pistol kills a zombie in one shot
-- [x] Default full HP is 600
-- [x] Default full armor is 500 AP
-- [x] Hurt sound (male), falls included
-- [x] Revolver model
-- [x] Gives fire, frost and flash grenades (flash = ZP flare)
-- [x] Frost grenade can freeze Nemesis and G-Monster; nobody else's can (text said "fire"; coded as frost, confirm)
-- [x] Right-click knife knocks back any zombie
+- [x] 跌傷聲
+- [x] 刀的右鍵可以推開喪屍，推到普通喪屍加 1 SP
+- [x] 換彈時有 RELOADING 聲（男聲和女聲來自舊收藏）
+- [x] 沒有 AP 時被抓會扣血和中毒：畫面閃紫色、身體發紫光，每秒有受傷聲並頓一下，每秒扣 3 HP（估計）；HP 歸零就變喪屍。中毒不會自己好，只有 AGH999 能解（指定）。Nemesis 不會令人中毒（指定）
+- [x] 技能（`/skill`）：跳躍、速度、擊退。三樣學齊後，攻擊可以推動無敵喪屍和王，並可以選專體或專耐（500 到 600 之間每 3 秒 +5 HP 或 AP）。每級一點，所有強度都是估計
+- [x] 三樣技能學齊後 ATK +1%（筆記寫「提升槍械基本傷害 100」）
+- [x] Leader 和 Supporter 買槍、子彈和冰彈不用 SP
+- [x] 喪屍出現前沒有類別，只能選手槍，商店也不賣槍（指定）
 
-### Female Leader: Claire
+### 男 Leader：Leon
 
-- [x] Pistol kills a zombie in one shot
-- [x] Default full HP is 500
-- [x] Default full armor is 600 AP
-- [x] CSO female hands: revolver, AK-47, knife and grenades (Ada too)
-- [x] Hurt sound (female), falls included
-- [x] Gives fire, frost and flash grenades (flash = ZP flare)
-- [x] Frost grenade can freeze Nemesis and G-Monster; nobody else's can (text said "fire"; coded as frost, confirm)
-- [x] Right-click knocks back any zombie
+- [x] 手槍一槍打死喪屍
+- [x] 滿血 600 HP
+- [x] 滿甲 500 AP
+- [x] 受傷聲（男），包括跌傷
+- [x] 左輪模型
+- [x] 有火彈、冰彈和閃光彈（閃光彈 = ZP 光彈）
+- [x] 冰彈可以冰住 Nemesis 和 G-Monster，其他人的都不行（原文寫「火」，做成冰彈，待確認）
+- [x] 刀的右鍵可以推開任何喪屍
+
+### 女 Leader：Claire
+
+- [x] 手槍一槍打死喪屍
+- [x] 滿血 500 HP
+- [x] 滿甲 600 AP
+- [x] CSO 女手模型：左輪、AK-47、刀和手榴彈（Ada 也有）
+- [x] 受傷聲（女），包括跌傷
+- [x] 有火彈、冰彈和閃光彈（閃光彈 = ZP 光彈）
+- [x] 冰彈可以冰住 Nemesis 和 G-Monster，其他人的都不行（原文寫「火」，做成冰彈，待確認）
+- [x] 刀的右鍵可以推開任何喪屍
 
 ### N-1
 
-- [x] Disable the E key for the RPG (R fires it)
-- [x] Below 1000 HP becomes N-2, with full HP again
-- [x] Claws take HP only, AP does not protect (the owner)
-- [x] Chance of a one-hit kill, AP or not (10%, a guess)
-- [x] RPG ammo must be bought (extra item, 5 SP); 15 s reload, 550 damage at the center
-- [x] Left click is the same as right click
-- [x] Hitting a player or a wall sounds like a heavy punch, air has its own sound (the owner)
-- [x] 1000 AP lets it go berserk (HP lost becomes AP; G key; 7 seconds, 1.3x speed)
+- [x] 火箭不用 E 鍵（改用 R 發射）
+- [x] 低於 1000 HP 變成 N-2，並補滿血
+- [x] 爪擊只扣 HP，AP 擋不住（指定）
+- [x] 有機會一擊必殺，有沒有 AP 都一樣（10%，估計）
+- [x] 火箭彈要買（特殊物品，5 SP）；15 秒裝填，中心傷害 550
+- [x] 左鍵和右鍵一樣
+- [x] 打中人或牆是重擊聲，打空氣有另一種聲音（指定）
+- [x] 儲滿 1000 AP 可以狂暴（損失的 HP 變成 AP；G 鍵；7 秒，1.3 倍速度）
 
 ### N-2
 
-- [x] Claws take HP and as much AP (the owner)
-- [x] Chance of a one-hit kill, AP or not (10%, a guess)
-- [x] Left and right click both attack
-- [x] Hitting a player or a wall sounds like a heavy punch, air has its own sound (the owner)
-- [x] 1000 AP lets it go berserk (HP lost becomes AP; G key; 7 seconds, 1.3x speed), no damage and no knockback meanwhile
-- [x] Own body model
+- [x] 爪擊同時扣 HP 和同樣數量的 AP（指定）
+- [x] 有機會一擊必殺，有沒有 AP 都一樣（10%，估計）
+- [x] 左鍵和右鍵都可以攻擊
+- [x] 打中人或牆是重擊聲，打空氣有另一種聲音（指定）
+- [x] 儲滿 1000 AP 可以狂暴（損失的 HP 變成 AP；G 鍵；7 秒，1.3 倍速度），期間無敵，也推不動
+- [x] 有自己的身體模型
 
 ### G-1
 
-- [x] Big chance of a one-hit kill (the owner; 50% is a guess), AP blocks it once
-- [x] Hitting a player drains AP first
-- [x] Below 1000 HP becomes G-2
-- [x] Hand model and body model (William Birkin)
-- [x] Hurt sound
-- [x] Gives special G-virus zombie grenades, one more every 25 s (drains 100 AP; deadly poison kills below 30 HP)
+- [x] 很大機會一擊必殺（指定；50% 是估計），AP 可以擋一次
+- [x] 打中人先扣 AP
+- [x] 低於 1000 HP 變成 G-2
+- [x] 手和身體模型（William Birkin）
+- [x] 受傷聲
+- [x] 有特別的 G 病毒屍彈，每 25 秒多一個（扣 100 AP；中了致命毒，低於 30 HP 會死）
 
 ### G-2
 
-- [x] AP drain is 3x that of other zombies
-- [x] Hitting a player drains AP only
-- [x] Below 1000 HP becomes G-3 (the trailer shows HP refilled at every stage)
-- [x] Hand model and body model (William Birkin)
-- [x] Hurt sound
-- [x] When a human has no AP left, one more hit turns them into a zombie
-- [x] Gives special G-virus zombie grenades, one more every 25 s (drains 100 AP; deadly poison kills below 30 HP)
+- [x] 扣 AP 是其他喪屍的三倍
+- [x] 打中人只扣 AP
+- [x] 低於 1000 HP 變成 G-3（影片中每次進化都會補滿血）
+- [x] 手和身體模型（William Birkin）
+- [x] 受傷聲
+- [x] 人類沒有 AP 時，再中一下就變喪屍
+- [x] 有特別的 G 病毒屍彈，每 25 秒多一個（扣 100 AP；中了致命毒，低於 30 HP 會死）
 
 ### G-3
 
-- [x] HP drain is 3x that of other zombies
-- [x] Hitting a player drains HP only, and the player dies instead of turning (the owner; the notes say HP and AP)
-- [x] Hand model and body model (William Birkin)
-- [x] Hurt sound
-- [x] Dies when HP runs out
-- [x] Gives special G-virus zombie grenades, one more every 25 s (drains 100 AP; deadly poison kills below 30 HP)
+- [x] 扣 HP 是其他喪屍的三倍
+- [x] 打中人只扣 HP，人會直接死，不會變喪屍（指定；筆記寫同時扣 HP 和 AP）
+- [x] 手和身體模型（William Birkin）
+- [x] 受傷聲
+- [x] HP 歸零就會死
+- [x] 有特別的 G 病毒屍彈，每 25 秒多一個（扣 100 AP；中了致命毒，低於 30 HP 會死）
 
-### Zombie classes (from the TiG notes)
+### 喪屍種類（來自 TiG 筆記）
 
-- [x] Infected: Half-Life 2 fast zombie, 400 HP, very fast
-- [x] Horde: Half-Life 2 zombie with a headcrab, 800 HP, slow
-- [x] Scarer: Half-Life 2 zombie without a headcrab, 600 HP (the owner's 2021 remake shows 1200, read as the first zombie's double HP), little knockback
-- [x] Hunter: Left 4 Dead Hunter, 400 HP, jumps high and climbs walls, leap sound
-- [x] Yellow hands for Infected, Horde and Scarer
-- [x] The first zombies start with a free infection bomb
-- [x] A killed zombie with less than 100 SP gets 1 SP until 3:24 is left
-- [x] Yellow zombie HUD: `HP | Class | SP` and `Level | Exp | Combo`
-- [ ] Speed and knockback numbers are guesses
+- [x] Infected：Half-Life 2 快速喪屍，400 HP，跑得很快
+- [x] Horde：Half-Life 2 有頭蟹的喪屍，800 HP，走得慢
+- [x] Scarer：Half-Life 2 沒有頭蟹的喪屍，600 HP（作者 2021 年的重製版是 1200，當作頭屍的兩倍血量），很難推開
+- [x] Hunter：Left 4 Dead 的 Hunter，400 HP，跳得高，會爬牆，有撲擊聲
+- [x] Infected、Horde 和 Scarer 用黃色的手
+- [x] 頭屍開局有一個免費屍彈
+- [x] 剩餘時間到 3:24 之前，SP 少於 100 的喪屍被殺會得到 1 SP
+- [x] 黃色的喪屍 HUD：`HP | Class | SP` 和 `Level | Exp | Combo`
+- [ ] 速度和擊退的數值都是估計，要再調整
 
-### Screens and sounds (from old screenshots and the TiG notes)
+### 畫面和聲音（來自舊截圖和 TiG 筆記）
 
-- [x] M menu `TiG 喪屍場遊戲列表`; `/unstuck` replaces the old item
-- [x] Countdown `喪屍在 N 秒後出現`
-- [x] Green HUD with `Combo(E)` for normal humans, salmon with `Combo` for leaders
-- [x] Combo and morale lines every 5 kills (one screenshot shows 15 kills = level 4; the 5 is a guess)
-- [x] Music for N-1, N-2, G-1, G-2 and G-3
-- [x] Green `Survivor Win`, `Resident evil !!!` before a Nemesis or G round, `Nemesis Detected`
-- [x] Nightvision lights everything in view: yellow for zombies, red for Nemesis, purple for the G-Monster
-- [x] Players walk through their own side
-- [x] Dark map (`zp_lighting "b"`) and fog
-- [x] `rtv` map vote; 60% of the players is a guess
-- [x] TIG maps only: toxic_house, toxic_house_mirr, handsome_wing_v2, comp_mp5, brambor. `sprites/fire2.spr` is a stand-in (stock `xfire2.spr`)
-- [x] Admin menu: G-Monster, map change, map vote, 100 SP (a guess), kick and ban
-- [ ] `camper-zone` countdown
-- [ ] iGamers BAC anti-cheat announcement: this server has no such anti-cheat
-- [x] NG mode: a Nemesis and a G-Monster against everybody else (how often is a guess)
-- [x] CB (Combiner), M (Morpheus) and Boomber: appear during an infection round. Chance, speeds and the blast are guesses
-- [ ] Models for Combiner, Morpheus and Boomber: normal zombie bodies stand in
+- [x] M 選單 `TiG 喪屍場遊戲列表`；`/unstuck` 代替舊的選項
+- [x] 倒數 `喪屍在 N 秒後出現`
+- [x] 普通人類是綠色 HUD，寫 `Combo(E)`；Leader 是橙紅色，寫 `Combo`
+- [x] 每殺 5 隻顯示 Combo 和士氣（有截圖顯示 15 隻 = 4 級；5 是估計）
+- [x] N-1、N-2、G-1、G-2 和 G-3 的音樂
+- [x] 綠色的 `Survivor Win`；Nemesis 或 G 局之前的 `Resident evil !!!`；`Nemesis Detected`
+- [x] 夜視照亮整個畫面：喪屍黃色，Nemesis 紅色，G-Monster 紫色
+- [x] 同類可以互相穿過
+- [x] 黑暗地圖（`zp_lighting "b"`）和霧
+- [x] `rtv` 投票換圖；要 60% 玩家同意（估計）
+- [x] 只用 TIG 地圖：toxic_house、toxic_house_mirr、handsome_wing_v2、comp_mp5、brambor。`sprites/fire2.spr` 是代替品（原版的 `xfire2.spr`）
+- [x] 管理員選單：G-Monster、換圖、投票換圖、給 100 SP（估計）、踢出和封鎖
+- [ ] `camper-zone` 倒數
+- [ ] iGamers BAC 反作弊公告：這個伺服器沒有這種反作弊
+- [x] NG 模式：一個 Nemesis 和一個 G-Monster 對抗其他人（出現機會是估計）
+- [x] CB（Combiner）、M（Morpheus）和 Boomber：在感染局中途出現。機會、速度和爆炸都是估計
+- [ ] Combiner、Morpheus 和 Boomber 的模型：暫時用普通喪屍的身體代替
 
-## From the reference video
+## 參考影片
 
-Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|biohazard trailer (`hk1.tig.hk:27021`), sampled every few seconds from start to end.
+來源：[Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw)，ZM|biohazard 宣傳片（`hk1.tig.hk:27021`），從頭到尾每隔幾秒看一格。
 
-### Copied
+### 已照做
 
-- [x] Leader HUD: `HP | SP | RP | ATK` and `Level | EXP | Combo`; ATK reads 無限 with the Desert Eagle, which has 7 rounds and no spare ones
-- [x] Spectator HUD: SP, level and EXP of the watched player
-- [x] Kills: +3 RP, +1 combo, "+ N EXP" (32 to 224); 300 damage gives 1 SP, 280 for VIP
-- [x] Zombies: +1 SP and +8 EXP per human
-- [x] Herb rewards in chat: 紅色草藥 and 金色草藥 (chance and effects are guesses)
-- [x] "G-virus Monster Detected", "G-2 Detected !!!", "G-3 Detected !!!"
-- [x] "G-1 使用致命一擊" and "G-1 的致命一擊被擋住" (that AP is what blocks it is a guess)
-- [x] New G stage: full HP, 5 SP less, magenta glow and no damage for a few seconds
-- [x] Turning into N-2, G-2 or G-3: 1.3x speed (a guess) and no damage for 3 s (G-3: 5 s), and the klaxon from the old collection (the owner)
-- [x] Messages about Nemesis are red, about the G-Monster purple (the owner)
-- [x] Infection scream: `Zombie_Infect2` is in the trailer (1:22); Claire and Ada have their own
-- [x] "Morpheus Detected" and "Combiner Detected"
-- [x] G-virus grenade: magenta glow, trail and ring, sound of the stock infection bomb. A human with no AP turns at once (the owner)
-- [x] G-Monster HP: 650 per player (16250 with 25 players)
-- [x] Mall (`/shop`) as in the old screenshot: 體力藥水 costs 80 RP for 1 hour and cannot be bought again while it runs. New players start with 205 RP (TiG notes)
-- [x] The four chat tips, the shop line (體力藥水, 1小時) and the two-line server broadcast
-- [x] ZP chat lines in Chinese with the green 遊戲提示 prefix (wording is a guess); bots say no "Fire in the hole!", players still do
-- [x] Green name of the player under the crosshair
-- [x] TIG logo while spectating
-- [x] Map `zm_toxic_house`, named in the credits
-- [x] Colored light areas on a dark map (positions are guesses)
-- [x] Class names in red: the video editor added these as captions, here they are HUD text
+- [x] Leader HUD：`HP | SP | RP | ATK` 和 `Level | EXP | Combo`；拿 Desert Eagle 時 ATK 顯示「無限」，它有 7 發，沒有後備子彈
+- [x] 觀戰 HUD：顯示被觀看玩家的 SP、等級和 EXP
+- [x] 殺喪屍：+3 RP、+1 Combo、「+ N EXP」（32 到 224）；300 點傷害得 1 SP，VIP 是 280
+- [x] 喪屍：每感染一個人類 +1 SP 和 +8 EXP
+- [x] 聊天欄的草藥獎勵：紅色草藥和金色草藥（機會和效果是估計）
+- [x] 「G-virus Monster Detected」、「G-2 Detected !!!」、「G-3 Detected !!!」
+- [x] 「G-1 使用致命一擊」和「G-1 的致命一擊被擋住」（由 AP 擋住是估計）
+- [x] G 進化：補滿血、扣 5 SP、發洋紅色光，並無敵幾秒
+- [x] 變成 N-2、G-2 或 G-3 時：1.3 倍速度（估計），無敵 3 秒（G-3 是 5 秒），並響起舊收藏的警笛（指定）
+- [x] Nemesis 的提示是紅色，G-Monster 是紫色（指定）
+- [x] 感染尖叫聲：影片 1:22 是 `Zombie_Infect2`；Claire 和 Ada 有自己的聲音
+- [x] 「Morpheus Detected」和「Combiner Detected」
+- [x] G 病毒屍彈：洋紅色的光、尾跡和光環，聲音用原版屍彈。沒有 AP 的人直接變喪屍（指定）
+- [x] G-Monster 血量：每名玩家 650（25 人是 16250）
+- [x] 商城（`/shop`）照舊截圖：體力藥水 80 RP 用 1 小時，有效期間不能再買。新玩家有 205 RP（TiG 筆記）
+- [x] 四句聊天提示、商城那行（體力藥水，1小時）和兩行的伺服器廣播
+- [x] ZP 聊天提示改成中文，開頭是綠色的「遊戲提示」（字句是估計）；bot 不會說「Fire in the hole!」，玩家仍然會
+- [x] 準星對住玩家時顯示綠色名字
+- [x] 觀戰時的 TIG 標誌
+- [x] 地圖 `zm_toxic_house`，片尾有寫名稱
+- [x] 黑暗地圖上的彩色燈光（位置是估計）
+- [x] 紅色的類別名稱：影片中是剪片時加的字幕，這裡做成 HUD 文字
 
-### Not copied
+### 沒有做
 
-- [ ] `/hats`: only typed in chat, no hat is visible
-- [ ] Mall items that are listed but grey, because nobody knows yet what they do: 槍械經驗轉移工具, 槍械雙經, 彈藥改造, 士氣之證, 火焰覺醒
-- [ ] The AK-47 with blue stripes: no such model in any resource pack
+- [ ] `/hats`：影片中只有人在聊天欄輸入，看不到帽子
+- [ ] 商城裡灰色的物品，因為還不知道有什麼用：槍械經驗轉移工具、槍械雙經、彈藥改造、士氣之證、火焰覺醒
+- [ ] 藍色條紋的 AK-47：所有資源包都沒有這個模型
 
-## Custom features (not TiG)
+## 自訂功能（不是 TiG 的）
 
-- [x] Weapon Dynamic Light (muzzle flash)
+- [x] 武器動態光（開槍火光）
