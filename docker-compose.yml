@@ -4,6 +4,7 @@ services:
       context: .
       target: server
     image: tig-cs16:latest
+    pull_policy: build   # not on Docker Hub; `up -d` builds it, and again after a change
     container_name: tig-cs16
     ports:
       - "27015:27015/udp"
@@ -27,6 +28,7 @@ services:
       context: .
       target: fastdl
     image: tig-fastdl:latest
+    pull_policy: build
     container_name: tig-fastdl
     ports:
       - "8080:80"

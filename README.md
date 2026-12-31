@@ -18,18 +18,26 @@
 
 ## 開始
 
-需要 Docker 和 Docker Compose。先在專案根目錄建立 `.env`：
+需要 Docker 和 Docker Compose。
 
 ```shell
-HOST_IP=127.0.0.1        # 給區域網路的人玩，就填這台電腦的區域網路 IP
-ADMIN_NAME=你的遊戲名稱   # 用這個名稱進場的人就是管理員
+git clone https://github.com/UmmItKin/cs16-tig-zombie.git
+cd cs16-tig-zombie
+cp -v .env.example .env
 ```
+
+打開 `.env` 修改：
+
+| 設定 | 內容 |
+|---|---|
+| `HOST_IP` | 只在這台電腦玩就不用改；給區域網路的人玩，填這台電腦的區域網路 IP |
+| `ADMIN_NAME` | 你的遊戲名稱，用這個名稱進場的人就是管理員；留空就沒有管理員 |
 
 ```shell
-docker compose up -d --build
+docker compose up -d
 ```
 
-然後在遊戲主控台輸入 `connect 127.0.0.1:27015`，或換成你的 `HOST_IP`。
+第一次會從 Steam 下載伺服器，要等一會。然後在遊戲主控台輸入 `connect 127.0.0.1:27015`，或換成你的 `HOST_IP`。
 
 > [!WARNING]
 > 管理員只認名稱，任何人改成同名都會有權限，所以只適合區域網路。
@@ -71,4 +79,4 @@ docker compose up -d --build
 | `zp_extraitems.ini` | 物品的 SP 價錢 |
 | `maps.ini` | 可以換的地圖 |
 
-改完要重新執行 `docker compose up -d --build`。
+改完重新執行 `docker compose up -d`。
