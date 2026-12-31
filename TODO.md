@@ -108,6 +108,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG c
 - [x] Countdown `喪屍在 N 秒後出現`
 - [x] Green HUD with `Combo(E)` for normal humans, salmon with `Combo` for leaders
 - [x] Combo and morale lines every 5 kills (one screenshot shows 15 kills = level 4; the 5 is a guess)
+- [x] Music for N-1, N-2, G-1, G-2 and G-3
 - [x] Green `Survivor Win`
 - [x] Dark map (`zp_lighting "b"`) and fog
 - [ ] `rtv` map vote
