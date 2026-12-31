@@ -7,6 +7,7 @@
 	Every G stage gets its own hand and body model (TODO.md). Stages come from
 	zp50_zombie_stages. A G-virus grenade comes with every stage and every 25
 	seconds (TiG notes). It drains AP and gives the deadly poison (zp50_poison).
+	A human with no AP turns into a zombie at once.
 
 	Must load after zp50_item_infection_bomb and zp50_zombie_sounds: this plugin
 	overrides their grenade type and pain sound for the G line.
@@ -51,7 +52,7 @@ new const g_death[][] = {
 	"zombie_plague/TIG_SOUND/zombi_death_1.wav",
 	"zombie_plague/TIG_SOUND/zombi_death_2.wav"
 }
-new const SOUND_EXPLODE[] = "zombie_plague/TIG_SOUND/zombie_bomb_exp.wav"
+new const SOUND_EXPLODE[] = "zombie_plague/grenade_infect.wav" // same as ZP's infection bomb
 
 new g_spr_trail, g_spr_ring
 new g_stage[33] // 0 = not the G-Virus Monster
@@ -245,7 +246,7 @@ explode(ent)
 	engfunc(EngFunc_RemoveEntity, ent)
 }
 
-// Sound, AP drain and poison for every human around ent
+// Every human around ent loses AP and is poisoned, or turns when there is no AP
 blast(ent, attacker, bool:deadly)
 {
 	new Float:origin[3], victim = -1
@@ -256,6 +257,16 @@ blast(ent, attacker, bool:deadly)
 	{
 		if (!is_user_alive(victim) || zp_core_is_zombie(victim))
 			continue
+
+		if (get_user_armor(victim) <= 0)
+		{
+			// The last human dies instead, so the round can end
+			if (zp_core_get_human_count() == 1)
+				ExecuteHamB(Ham_Killed, victim, attacker, 0)
+			else
+				zp_core_infect(victim, is_user_connected(attacker) ? attacker : 0)
+			continue
+		}
 
 		set_user_armor(victim, max(get_user_armor(victim) - GRENADE_AP_DRAIN, 0))
 		tig_poison_add(victim, attacker, deadly)
