@@ -45,10 +45,8 @@ RUN cd ${HLDS_DIR}/cstrike \
 COPY --chown=steam:steam cstrike/ ${HLDS_DIR}/cstrike/
 
 # 4. Compile every plugin in the load list; a TIG .sma overrides the ZP one of the same name.
-#    Human classes are random, so the main menu entry for them is greyed out.
 RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
  && chmod +x amxxpc \
- && sed -i 's/zp_class_human_get_count() > 1/false/' zp50/zp50_main_menu.sma \
  && for p in $(sed -nE 's/^([A-Za-z0-9_]+)\.amxx.*/\1/p' ../configs/plugins-zp50_ammopacks.ini); do \
         src=$p.sma; [ -f "$src" ] || src=zp50/$p.sma; \
         ./amxxpc "$src" -iinclude -o../plugins/$p.amxx > /tmp/amxxpc.log 2>&1; \

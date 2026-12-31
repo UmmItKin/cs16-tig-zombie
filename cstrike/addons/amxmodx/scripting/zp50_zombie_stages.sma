@@ -38,7 +38,7 @@
 #define G2_AP_MULT 3.0             // TODO: AP drain x3
 #define G3_HP_MULT 3.0             // TODO: HP drain x3
 
-new g_zclass_gvirus, g_zclass_gvirus2, g_zclass_gvirus3, g_zclass_hunter
+new g_zclass_gvirus, g_zclass_hunter
 new g_stage[33] // 1 = N-1 or G-1, 2 = N-2 or G-2, 3 = G-3
 new g_max_hp[33]
 new Float:g_safe_until[33]
@@ -75,8 +75,6 @@ public native_stage_get(plugin, params)
 public plugin_cfg()
 {
 	g_zclass_gvirus = zp_class_zombie_get_id("G-Virus Monster")
-	g_zclass_gvirus2 = zp_class_zombie_get_id("G-Virus Monster G-2")
-	g_zclass_gvirus3 = zp_class_zombie_get_id("G-Virus Monster G-3")
 	g_zclass_hunter = zp_class_zombie_get_id("Hunter")
 }
 
@@ -175,10 +173,7 @@ public zp_fw_class_zombie_select_pre(id, classid)
 	if (zp_class_zombie_get_next(id) == g_zclass_gvirus)
 		return classid == g_zclass_gvirus ? ZP_CLASS_AVAILABLE : ZP_CLASS_NOT_AVAILABLE
 
-	if (classid == g_zclass_gvirus || classid == g_zclass_gvirus2 || classid == g_zclass_gvirus3)
-		return ZP_CLASS_DONT_SHOW
-
-	return ZP_CLASS_AVAILABLE
+	return classid == g_zclass_gvirus ? ZP_CLASS_DONT_SHOW : ZP_CLASS_AVAILABLE
 }
 
 public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)

@@ -95,7 +95,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Very fast
 - [x] 400 HP
 
-### Blood zombie
+### Blood zombie (not loaded: only Classic, Fat, Fast and Hunter are in use)
 
 - [x] Lots of HP
 - [x] 800 HP
