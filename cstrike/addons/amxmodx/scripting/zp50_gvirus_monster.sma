@@ -4,9 +4,9 @@
 	-*- [ZP] G-Virus Monster: Models, Hurt Sound, Grenade -*-
 	--------------------------------------------------------
 
-	Every G stage gets its own hand and body model and one G-virus grenade
-	(TODO.md). Stages come from zp50_zombie_stages. The grenade drains AP and
-	poisons humans (zp50_poison).
+	Every G stage gets its own hand and body model (TODO.md). Stages come from
+	zp50_zombie_stages. A G-virus grenade comes with every stage and every 25
+	seconds (TiG notes). It drains AP and gives the deadly poison (zp50_poison).
 
 	Must load after zp50_item_infection_bomb and zp50_zombie_sounds: this plugin
 	overrides their grenade type and pain sound for the G line.
@@ -23,10 +23,13 @@
 #include <zp50_core>
 #include <zp50_class_nemesis>
 
-native tig_poison_add(id, attacker) // zp50_poison
+native tig_poison_add(id, attacker, deadly) // zp50_poison
 
 #define GRENADE_RADIUS 240.0      // same as ZP's infection bomb
 #define GRENADE_AP_DRAIN 100      // guess
+#define GRENADE_EVERY 25.0        // TiG notes
+
+#define TASK_GRENADE 300
 
 const PEV_NADE_TYPE = pev_flTimeStepSound // ZP's custom grenade field
 const NADE_TYPE_GVIRUS = 5555
@@ -41,6 +44,10 @@ new const g_hand[][] = {
 new const g_pain[][] = {
 	"zombie_plague/TIG_SOUND/tyrant_pain01.wav",
 	"zombie_plague/TIG_SOUND/tyrant_pain02.wav"
+}
+new const g_death[][] = {
+	"zombie_plague/TIG_SOUND/zombi_death_1.wav",
+	"zombie_plague/TIG_SOUND/zombi_death_2.wav"
 }
 new const SOUND_EXPLODE[] = "zombie_plague/TIG_SOUND/zombie_bomb_exp.wav"
 
@@ -58,6 +65,8 @@ public plugin_precache()
 	}
 	for (i = 0; i < sizeof g_pain; i++)
 		precache_sound(g_pain[i])
+	for (i = 0; i < sizeof g_death; i++)
+		precache_sound(g_death[i])
 	precache_sound(SOUND_EXPLODE)
 	g_spr_explosion = precache_model("sprites/zombie_plague/zombiebomb_exp.spr")
 }
@@ -82,10 +91,21 @@ public tig_fw_zombie_stage(id, stage)
 	cs_set_player_model(id, g_body[stage - 1])
 	cs_set_player_view_model(id, CSW_KNIFE, g_hand[stage - 1])
 
+	remove_task(id + TASK_GRENADE)
+	set_task(GRENADE_EVERY, "give_grenade", id + TASK_GRENADE, _, _, "b")
+	give_grenade(id + TASK_GRENADE)
+}
+
+public give_grenade(taskid)
+{
+	new id = taskid - TASK_GRENADE
 	if (user_has_weapon(id, CSW_HEGRENADE))
+	{
 		cs_set_user_bpammo(id, CSW_HEGRENADE, cs_get_user_bpammo(id, CSW_HEGRENADE) + 1)
-	else
-		give_item(id, "weapon_hegrenade")
+		return
+	}
+
+	give_item(id, "weapon_hegrenade")
 	engclient_cmd(id, "weapon_knife") // a new grenade is drawn on its own
 }
 
@@ -95,13 +115,18 @@ public client_disconnected(id) reset_player(id)
 public fw_Killed_Post(id)
 {
 	// Still alive: zp50_zombie_stages turned the kill into the next stage
-	if (!is_user_alive(id))
-		reset_player(id)
+	if (is_user_alive(id))
+		return
+
+	if (g_stage[id])
+		emit_sound(id, CHAN_VOICE, g_death[random(sizeof g_death)], 1.0, ATTN_NORM, 0, PITCH_NORM)
+	reset_player(id)
 }
 
 reset_player(id)
 {
 	g_stage[id] = 0
+	remove_task(id + TASK_GRENADE)
 }
 
 public fw_EmitSound(id, channel, const sample[], Float:volume, Float:attn, flags, pitch)
@@ -168,7 +193,7 @@ explode(ent)
 			continue
 
 		set_user_armor(victim, max(get_user_armor(victim) - GRENADE_AP_DRAIN, 0))
-		tig_poison_add(victim, pev(ent, pev_owner))
+		tig_poison_add(victim, pev(ent, pev_owner), true)
 	}
 
 	engfunc(EngFunc_RemoveEntity, ent)

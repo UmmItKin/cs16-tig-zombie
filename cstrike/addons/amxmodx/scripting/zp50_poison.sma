@@ -6,8 +6,11 @@
 
 	A zombie claw takes AP first. With no AP left it takes HP and poisons: the
 	screen slowly pulses purple, the human glows purple and coughs, and HP ticks
-	away. Only when HP runs out does the human turn into a zombie. The G-virus
-	grenade poisons too. AGH999 and the gold herb are the cure (zp50_sp_exp).
+	away. Only when HP runs out does the human turn into a zombie. AGH999, the gold
+	herb or 501 AP are the cure.
+
+	The G-virus grenade gives the deadly kind (TiG notes): it does not wear off,
+	and kills below 30 HP.
 
 	Infection bombs and G-2 still infect at once when there is no AP.
 
@@ -26,6 +29,8 @@
 
 #define POISON_DAMAGE 3    // guess: HP per second
 #define POISON_SECONDS 10  // guess: starts again with every hit
+#define CURE_AP 501        // TiG notes
+#define DEADLY_HP 30       // TiG notes
 #define TASK_POISON 200
 
 new g_purple[3] = { 160, 0, 200 }
@@ -37,6 +42,8 @@ new const g_cough[][] = {
 
 new g_poison[33] // seconds left
 new g_poisoner[33]
+new g_beat[33]    // counts the seconds, for the pulse and the cough
+new bool:g_deadly[33]
 new g_claw_victim, g_claw_hp, Float:g_claw_damage // the claw hit being handled right now
 
 public plugin_precache()
@@ -61,7 +68,13 @@ public plugin_natives()
 	register_native("tig_poison_get", "native_poison_get")
 }
 
-public native_poison_add(plugin, params) poison(get_param(1), get_param(2))
+public native_poison_add(plugin, params)
+{
+	new id = get_param(1)
+	if (params >= 3 && get_param(3))
+		g_deadly[id] = true
+	poison(id, get_param(2))
+}
 public native_poison_cure(plugin, params) cure_poison(get_param(1))
 public native_poison_get(plugin, params) return g_poison[get_param(1)]
 
@@ -132,12 +145,26 @@ public poison_tick(taskid)
 {
 	new id = taskid - TASK_POISON
 
-	g_poison[id]--
-	pulse(id, g_poison[id] % 2 ? FFADE_IN : FFADE_OUT)
-	if (g_poison[id] % 4 == 0)
+	if (get_user_armor(id) >= CURE_AP)
+	{
+		cure_poison(id)
+		return
+	}
+
+	if (!g_deadly[id])
+		g_poison[id]--
+	g_beat[id]++
+	pulse(id, g_beat[id] % 2 ? FFADE_IN : FFADE_OUT)
+	if (g_beat[id] % 4 == 0)
 		emit_sound(id, CHAN_VOICE, g_cough[random(sizeof g_cough)], 1.0, ATTN_NORM, 0, PITCH_NORM)
 
 	new hp = get_user_health(id) - POISON_DAMAGE
+	if (g_deadly[id] && hp < DEADLY_HP)
+	{
+		new killer = g_poisoner[id]
+		ExecuteHamB(Ham_Killed, id, is_user_connected(killer) ? killer : id, 0)
+		return
+	}
 	if (hp <= 0 && can_be_infected(id))
 	{
 		new attacker = g_poisoner[id]
@@ -163,6 +190,8 @@ cure_poison(id)
 		return
 
 	g_poison[id] = 0
+	g_beat[id] = 0
+	g_deadly[id] = false
 	remove_task(id + TASK_POISON)
 	if (is_user_connected(id))
 	{

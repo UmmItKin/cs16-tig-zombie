@@ -8,7 +8,8 @@
 	zp50_zombie_stages.
 	- R fires the RPG. E is not used. Every rocket has to be bought.
 	- N-1: left click does the same stab as right click.
-	- HP lost turns into AP. At 1000 AP, G (drop) starts the berserk.
+	- HP lost turns into AP. At 1000 AP, G (drop) starts the berserk. N-2 takes no
+	  damage and no knockback while it lasts (TiG notes).
 	- Own sounds for hitting a wall, hitting a player and missing.
 	Bots buy, fire and go berserk on their own.
 
@@ -24,6 +25,7 @@
 #include <hamsandwich>
 #include <cs_maxspeed_api>
 #include <cs_weap_models_api>
+#include <cs_player_models_api>
 #include <zp50_core>
 #include <zp50_class_nemesis>
 #include <zp50_items>
@@ -33,8 +35,8 @@
 #define ROCKET_SPEED 1250         // resource pack
 #define ROCKET_RADIUS 250.0       // resource pack
 #define ROCKET_MIN_DAMAGE 10.0    // resource pack
-#define ROCKET_MAX_DAMAGE 150.0   // resource pack
-#define ROCKET_COOLDOWN 5.0       // guess
+#define ROCKET_MAX_DAMAGE 550.0   // TiG notes
+#define ROCKET_COOLDOWN 15.0      // TiG notes
 #define BERSERK_AP 1000           // TODO
 #define BERSERK_TIME 7.0          // resource pack
 #define BERSERK_SPEED 1.3         // resource pack
@@ -47,6 +49,13 @@ new const MODEL_N1_HAND[] = "models/zombie_plague/TIG_MODEL/v_nemesis_claw.mdl"
 new const MODEL_N1_RPG[] = "models/zombie_plague/TIG_MODEL/p_nemesis_rpg.mdl"
 new const MODEL_N2_HAND[] = "models/zombie_plague/TIG_MODEL/v_n2.mdl"
 
+new const BODY_N2[] = "tig_n2"
+new const SOUND_DEATH[] = "zombie_plague/TIG_SOUND/nemesisdead.wav"
+new const SOUND_EXPLODE[][] = {
+	"zombie_plague/TIG_SOUND/explo_medium_09.wav",
+	"zombie_plague/TIG_SOUND/explo_medium_10.wav",
+	"zombie_plague/TIG_SOUND/explo_medium_14.wav"
+}
 new const SOUND_FIRE[] = "weapons/rocketfire1.wav"
 new const SOUND_BERSERK[] = "zombie_plague/TIG_SOUND/zombie_rampage.wav"
 new const SOUND_WALL[] = "zombie_plague/TIG_SOUND/Zombie_HitWall.wav"
@@ -69,6 +78,11 @@ public plugin_precache()
 	g_spr_explosion = precache_model("sprites/zerogxplode.spr")
 	g_spr_trail = precache_model("sprites/laserbeam.spr")
 
+	precache_model("models/player/tig_n2/tig_n2.mdl")
+	precache_model("models/player/tig_n2/tig_n2T.mdl")
+	precache_sound(SOUND_DEATH)
+	for (new i = 0; i < sizeof SOUND_EXPLODE; i++)
+		precache_sound(SOUND_EXPLODE[i])
 	precache_sound(SOUND_FIRE)
 	precache_sound(SOUND_BERSERK)
 	precache_sound(SOUND_WALL)
@@ -89,6 +103,8 @@ public plugin_init()
 	register_forward(FM_EmitSound, "fw_EmitSound")
 	register_touch(ROCKET_CLASS, "*", "rocket_touch")
 	RegisterHam(Ham_Weapon_PrimaryAttack, "weapon_knife", "fw_KnifePrimary_Pre")
+	RegisterHam(Ham_TraceAttack, "player", "fw_Attack_Pre")
+	RegisterHam(Ham_TakeDamage, "player", "fw_Attack_Pre")
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage_Post", 1)
 	RegisterHam(Ham_Killed, "player", "fw_Killed_Post", 1)
 }
@@ -96,10 +112,12 @@ public plugin_init()
 public plugin_natives()
 {
 	register_native("tig_nemesis_ap", "native_ap")
+	register_native("tig_nemesis_safe", "native_safe")
 	register_native("tig_nemesis_rockets", "native_rockets")
 }
 
 public native_ap(plugin, params) return g_ap[get_param(1)]
+public native_safe(plugin, params) return is_safe(get_param(1))
 public native_rockets(plugin, params) return g_rockets[get_param(1)]
 
 // Fired by zp50_zombie_stages
@@ -114,12 +132,19 @@ public tig_fw_zombie_stage(id, stage)
 
 	cs_set_player_view_model(id, CSW_KNIFE, stage == 1 ? MODEL_N1_HAND : MODEL_N2_HAND)
 	cs_set_player_weap_model(id, CSW_KNIFE, stage == 1 ? MODEL_N1_RPG : "")
+	if (stage == 2)
+		cs_set_player_model(id, BODY_N2)
 }
 
 public zp_fw_core_infect(id, attacker) reset_player(id)
 public zp_fw_core_cure(id, attacker) reset_player(id)
 public client_disconnected(id) reset_player(id)
-public fw_Killed_Post(id) reset_player(id)
+public fw_Killed_Post(id)
+{
+	if (g_stage[id])
+		emit_sound(id, CHAN_VOICE, SOUND_DEATH, 1.0, ATTN_NORM, 0, PITCH_NORM)
+	reset_player(id)
+}
 public zp_fw_gamemodes_end(mode) remove_entity_name(ROCKET_CLASS)
 
 reset_player(id)
@@ -256,8 +281,9 @@ public rocket_touch(ent, other)
 	write_short(g_spr_explosion)
 	write_byte(40) // scale
 	write_byte(15) // framerate
-	write_byte(0) // default sound and light
+	write_byte(TE_EXPLFLAG_NOSOUND)
 	message_end()
+	emit_sound(ent, CHAN_WEAPON, SOUND_EXPLODE[random(sizeof SOUND_EXPLODE)], 1.0, ATTN_NORM, 0, PITCH_NORM)
 
 	if (is_user_connected(attacker))
 	{
@@ -279,6 +305,11 @@ public rocket_touch(ent, other)
 }
 
 /* ---------- Berserk ---------- */
+
+// ZP's knockback skips a blocked hit, so this stops both damage and push
+public fw_Attack_Pre(victim) return is_safe(victim) ? HAM_SUPERCEDE : HAM_IGNORED
+
+bool:is_safe(id) return g_berserk[id] && g_stage[id] == 2
 
 public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type)
 {

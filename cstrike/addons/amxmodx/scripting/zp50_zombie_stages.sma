@@ -49,6 +49,7 @@ public plugin_init()
 {
 	register_plugin("[ZP] Zombie Stages", "1.0", "TIG")
 
+	RegisterHam(Ham_TraceAttack, "player", "fw_TraceAttack_Pre")
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage_Pre")
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage_Post", 1)
 	RegisterHam(Ham_Killed, "player", "fw_Killed_Pre")
@@ -62,7 +63,10 @@ public plugin_init()
 public plugin_natives()
 {
 	register_native("tig_zombie_stage_get", "native_stage_get")
+	register_native("tig_zombie_safe", "native_safe")
 }
+
+public native_safe(plugin, params) return is_safe(get_param(1))
 
 // 0 for humans and normal zombies
 public native_stage_get(plugin, params)
@@ -176,11 +180,16 @@ public zp_fw_class_zombie_select_pre(id, classid)
 	return classid == g_zclass_gvirus ? ZP_CLASS_DONT_SHOW : ZP_CLASS_AVAILABLE
 }
 
+// Evolving: no damage and no push. ZP's knockback skips a blocked hit.
+bool:is_safe(id) return is_g_zombie(id) && get_gametime() < g_safe_until[id]
+
+public fw_TraceAttack_Pre(victim) return is_safe(victim) ? HAM_SUPERCEDE : HAM_IGNORED
+
 public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 {
 	if (is_g_zombie(victim))
 	{
-		if (get_gametime() < g_safe_until[victim])
+		if (is_safe(victim))
 			return HAM_SUPERCEDE
 		g_max_hp[victim] = max(g_max_hp[victim], get_user_health(victim))
 	}
