@@ -15,6 +15,7 @@
 #include <fakemeta_util>
 #include <zp50_core>
 #include <zp50_class_zombie>
+#include <zp50_class_nemesis>
 
 #define HUNTER_JUMP_SPEED 600.0   // guess
 #define HUNTER_CLIMB_SPEED 250.0  // guess
@@ -44,9 +45,10 @@ public plugin_cfg()
 	g_zclass_hunter = zp_class_zombie_get_id("Hunter")
 }
 
+// A Nemesis keeps the zombie class its player chose, so the class alone is not enough
 bool:is_hunter(id)
 {
-	return is_user_alive(id) && zp_core_is_zombie(id) && zp_class_zombie_get_current(id) == g_zclass_hunter
+	return is_user_alive(id) && zp_core_is_zombie(id) && !zp_class_nemesis_get(id) && zp_class_zombie_get_current(id) == g_zclass_hunter
 }
 
 // A wall is within HUNTER_WALL_RANGE in front of the player
