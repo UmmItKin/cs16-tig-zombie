@@ -1,0 +1,2 @@
+# Windows Git must not change line endings: a CRLF docker-entrypoint.sh does not start
+* -text
