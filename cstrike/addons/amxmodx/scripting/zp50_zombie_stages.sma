@@ -38,11 +38,11 @@
 #define G2_AP_MULT 3.0             // TODO: AP drain x3
 #define G3_HP_MULT 3.0             // TODO: HP drain x3
 
-new g_zclass_gvirus, g_zclass_hunter
+new g_zclass_gvirus
 new g_stage[33] // 1 = N-1 or G-1, 2 = N-2 or G-2, 3 = G-3
 new g_max_hp[33]
 new Float:g_safe_until[33]
-new g_fw_stage, g_hud_detected, g_hud_strike, g_hud_class
+new g_fw_stage, g_hud_detected, g_hud_strike
 new g_g3_victim, g_g3_ap
 
 public plugin_init()
@@ -57,7 +57,6 @@ public plugin_init()
 	g_fw_stage = CreateMultiForward("tig_fw_zombie_stage", ET_IGNORE, FP_CELL, FP_CELL)
 	g_hud_detected = CreateHudSyncObj()
 	g_hud_strike = CreateHudSyncObj()
-	g_hud_class = CreateHudSyncObj()
 }
 
 public plugin_natives()
@@ -79,7 +78,6 @@ public native_stage_get(plugin, params)
 public plugin_cfg()
 {
 	g_zclass_gvirus = zp_class_zombie_get_id("G-Virus Monster")
-	g_zclass_hunter = zp_class_zombie_get_id("Hunter")
 }
 
 public zp_fw_core_infect_post(id, attacker)
@@ -87,12 +85,6 @@ public zp_fw_core_infect_post(id, attacker)
 	reset_player(id)
 	if (is_nemesis_zombie(id) || is_g_zombie(id))
 		set_stage(id, 1)
-	else if (zp_class_zombie_get_current(id) == g_zclass_hunter)
-	{
-		// Trailer: "Morpheus Detected", "Combiner Detected". Hunter is this server's special zombie.
-		set_hudmessage(255, 60, 50, 0.05, 0.46, 1, 0.0, 6.0, 0.1, 0.5)
-		ShowSyncHudMsg(0, g_hud_class, "Hunter Detected")
-	}
 }
 
 public zp_fw_core_cure_post(id, attacker) reset_player(id)

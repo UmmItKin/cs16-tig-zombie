@@ -25,6 +25,8 @@
 #include <zp50_class_human>
 #include <zp50_class_nemesis>
 
+native tig_special_get(id) // zp50_special_zombies: 1 = Morpheus, 2 = Combiner
+
 #define RE2_RANGE 39.37     // 1 metre in game units
 #define RE2_ATK_MULT 1.3    // TODO: ATK +30%
 #define LEON_AP 500         // TODO
@@ -186,7 +188,7 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 
 	// Desert Eagle one-shots normal zombies. Bullets only: a grenade is its own inflictor.
 	if (inflictor == attacker && is_leader(attacker) && get_user_weapon(attacker) == CSW_DEAGLE
-		&& !zp_core_is_first_zombie(victim) && !zp_class_nemesis_get(victim))
+		&& !zp_core_is_first_zombie(victim) && !zp_class_nemesis_get(victim) && !(1 <= tig_special_get(victim) <= 2))
 	{
 		// ponytail: damage set to 9999 instead of reading zombie HP. Still kills after ZP zombie defense (0.75): 9999 x 0.75 is far above any zombie HP.
 		SetHamParamFloat(4, 9999.0)

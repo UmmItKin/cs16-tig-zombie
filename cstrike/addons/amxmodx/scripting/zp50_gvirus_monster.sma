@@ -53,7 +53,7 @@ new const g_death[][] = {
 }
 new const SOUND_EXPLODE[] = "zombie_plague/TIG_SOUND/zombie_bomb_exp.wav"
 
-new g_spr_explosion
+new g_spr_trail, g_spr_ring
 new g_stage[33] // 0 = not the G-Virus Monster
 
 public plugin_precache()
@@ -70,7 +70,8 @@ public plugin_precache()
 	for (i = 0; i < sizeof g_death; i++)
 		precache_sound(g_death[i])
 	precache_sound(SOUND_EXPLODE)
-	g_spr_explosion = precache_model("sprites/zombie_plague/zombiebomb_exp.spr")
+	g_spr_trail = precache_model("sprites/laserbeam.spr")
+	g_spr_ring = precache_model("sprites/shockwave.spr")
 }
 
 public plugin_init()
@@ -83,7 +84,14 @@ public plugin_init()
 	RegisterHam(Ham_Killed, "player", "fw_Killed_Post", 1)
 }
 
-public plugin_natives() register_native("tig_gmonster_make", "native_make")
+public plugin_natives()
+{
+	register_native("tig_gmonster_make", "native_make")
+	register_native("tig_virus_blast", "native_blast")
+}
+
+// tig_virus_blast(ent, attacker, deadly): the Boomber uses it too
+public native_blast(plugin, params) blast(get_param(1), get_param(2), bool:get_param(3))
 
 // tig_gmonster_make(id, players): the G modes and the admin menu use it
 public native_make(plugin, params)
@@ -169,8 +177,28 @@ public fw_SetModel(ent, const model[])
 		return
 
 	new owner = pev(ent, pev_owner)
-	if (1 <= owner <= MaxClients && g_stage[owner])
-		set_pev(ent, PEV_NADE_TYPE, NADE_TYPE_GVIRUS)
+	if (!(1 <= owner <= MaxClients) || !g_stage[owner])
+		return
+
+	set_pev(ent, PEV_NADE_TYPE, NADE_TYPE_GVIRUS)
+
+	// Trailer 1:27: magenta, in place of the infection bomb's green, which was set just before this
+	set_pev(ent, pev_rendercolor, Float:{200.0, 0.0, 200.0})
+	message_begin(MSG_BROADCAST, SVC_TEMPENTITY)
+	write_byte(TE_KILLBEAM)
+	write_short(ent)
+	message_end()
+	message_begin(MSG_BROADCAST, SVC_TEMPENTITY)
+	write_byte(TE_BEAMFOLLOW)
+	write_short(ent)
+	write_short(g_spr_trail)
+	write_byte(10) // life
+	write_byte(10) // width
+	write_byte(200) // r
+	write_byte(0) // g
+	write_byte(200) // b
+	write_byte(200) // brightness
+	message_end()
 }
 
 public fw_ThinkGrenade(ent)
@@ -189,19 +217,39 @@ public fw_ThinkGrenade(ent)
 
 explode(ent)
 {
-	new Float:origin[3], victim = -1
+	new Float:origin[3]
 	pev(ent, pev_origin, origin)
 
 	message_begin(MSG_BROADCAST, SVC_TEMPENTITY)
-	write_byte(TE_EXPLOSION)
+	write_byte(TE_BEAMCYLINDER) // trailer 1:28: one magenta ring
 	engfunc(EngFunc_WriteCoord, origin[0])
 	engfunc(EngFunc_WriteCoord, origin[1])
-	engfunc(EngFunc_WriteCoord, origin[2] + 20.0)
-	write_short(g_spr_explosion)
-	write_byte(40) // scale
-	write_byte(15) // framerate
-	write_byte(TE_EXPLFLAG_NOSOUND)
+	engfunc(EngFunc_WriteCoord, origin[2])
+	engfunc(EngFunc_WriteCoord, origin[0])
+	engfunc(EngFunc_WriteCoord, origin[1])
+	engfunc(EngFunc_WriteCoord, origin[2] + 555.0)
+	write_short(g_spr_ring)
+	write_byte(0) // startframe
+	write_byte(0) // framerate
+	write_byte(4) // life
+	write_byte(60) // width
+	write_byte(0) // noise
+	write_byte(200) // r
+	write_byte(0) // g
+	write_byte(200) // b
+	write_byte(200) // brightness
+	write_byte(0) // speed
 	message_end()
+
+	blast(ent, pev(ent, pev_owner), true)
+	engfunc(EngFunc_RemoveEntity, ent)
+}
+
+// Sound, AP drain and poison for every human around ent
+blast(ent, attacker, bool:deadly)
+{
+	new Float:origin[3], victim = -1
+	pev(ent, pev_origin, origin)
 	emit_sound(ent, CHAN_WEAPON, SOUND_EXPLODE, 1.0, ATTN_NORM, 0, PITCH_NORM)
 
 	while ((victim = engfunc(EngFunc_FindEntityInSphere, victim, origin, GRENADE_RADIUS)) != 0)
@@ -210,8 +258,6 @@ explode(ent)
 			continue
 
 		set_user_armor(victim, max(get_user_armor(victim) - GRENADE_AP_DRAIN, 0))
-		tig_poison_add(victim, pev(ent, pev_owner), true)
+		tig_poison_add(victim, attacker, deadly)
 	}
-
-	engfunc(EngFunc_RemoveEntity, ent)
 }

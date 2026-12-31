@@ -10,6 +10,7 @@
 	- N-1: left click does the same stab as right click.
 	- HP lost turns into AP. At 1000 AP, G (drop) starts the berserk. N-2 takes no
 	  damage and no knockback while it lasts (TiG notes).
+	- The Combiner (zp50_special_zombies) uses the same berserk for 500 AP.
 	- Own sounds for hitting a wall, hitting a player and missing.
 	Bots buy, fire and go berserk on their own.
 
@@ -67,6 +68,8 @@ new g_stage[33]        // 0 = not Nemesis, 1 = N-1, 2 = N-2
 new g_rockets[33]
 new Float:g_next_rocket[33]
 new g_ap[33], g_last_hp[33]
+new g_cost[33]         // AP one berserk takes, 0 = cannot
+new Float:g_speed[33]  // before the berserk
 new bool:g_berserk[33]
 
 public plugin_precache()
@@ -112,11 +115,19 @@ public plugin_init()
 public plugin_natives()
 {
 	register_native("tig_nemesis_ap", "native_ap")
+	register_native("tig_berserk_set", "native_berserk_set")
 	register_native("tig_nemesis_safe", "native_safe")
 	register_native("tig_nemesis_rockets", "native_rockets")
 }
 
 public native_ap(plugin, params) return g_ap[get_param(1)]
+// tig_berserk_set(id, cost): lets a zombie collect AP and go berserk, until it dies
+public native_berserk_set(plugin, params)
+{
+	new id = get_param(1)
+	g_cost[id] = get_param(2)
+	g_last_hp[id] = get_user_health(id)
+}
 public native_safe(plugin, params) return is_safe(get_param(1))
 public native_rockets(plugin, params) return g_rockets[get_param(1)]
 
@@ -128,6 +139,7 @@ public tig_fw_zombie_stage(id, stage)
 
 	if (!g_stage[id])
 		g_last_hp[id] = get_user_health(id)
+	g_cost[id] = BERSERK_AP
 	g_stage[id] = stage
 
 	cs_set_player_view_model(id, CSW_KNIFE, stage == 1 ? MODEL_N1_HAND : MODEL_N2_HAND)
@@ -154,6 +166,7 @@ reset_player(id)
 	g_stage[id] = 0
 	g_rockets[id] = 0
 	g_ap[id] = 0
+	g_cost[id] = 0
 	g_next_rocket[id] = 0.0
 }
 
@@ -178,7 +191,7 @@ public zp_fw_items_select_post(id, itemid, ignorecost)
 
 public fw_PreThink(id)
 {
-	if (!g_stage[id] || !is_user_alive(id))
+	if (!g_cost[id] || !is_user_alive(id))
 		return FMRES_IGNORED
 
 	if (is_user_bot(id))
@@ -200,7 +213,7 @@ bot_think(id)
 	if (!is_user_alive(target) || zp_core_is_zombie(target))
 		return
 
-	if (g_ap[id] >= BERSERK_AP)
+	if (g_ap[id] >= g_cost[id])
 		start_berserk(id)
 
 	if (g_stage[id] != 1 || distance < ROCKET_RADIUS)
@@ -309,11 +322,11 @@ public rocket_touch(ent, other)
 // ZP's knockback skips a blocked hit, so this stops both damage and push
 public fw_Attack_Pre(victim) return is_safe(victim) ? HAM_SUPERCEDE : HAM_IGNORED
 
-bool:is_safe(id) return g_berserk[id] && g_stage[id] == 2
+bool:is_safe(id) return g_berserk[id] && g_stage[id] != 1
 
 public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type)
 {
-	if (!g_stage[victim])
+	if (!g_cost[victim])
 		return HAM_IGNORED
 
 	new hp = get_user_health(victim)
@@ -325,11 +338,11 @@ public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type
 
 public cmd_drop(id)
 {
-	if (!g_stage[id] || !is_user_alive(id))
+	if (!g_cost[id] || !is_user_alive(id))
 		return PLUGIN_CONTINUE
 
-	if (g_ap[id] < BERSERK_AP)
-		client_print(id, print_center, "AP: %d / %d", g_ap[id], BERSERK_AP)
+	if (g_ap[id] < g_cost[id])
+		client_print(id, print_center, "AP: %d / %d", g_ap[id], g_cost[id])
 	else
 		start_berserk(id)
 
@@ -344,9 +357,10 @@ start_berserk(id)
 	if (zp_grenade_frost_get(id))
 		zp_grenade_frost_set(id, false)
 
-	g_ap[id] = 0
+	g_ap[id] -= g_cost[id]
 	g_berserk[id] = true
-	cs_set_player_maxspeed_auto(id, get_cvar_float("zp_nemesis_speed") * BERSERK_SPEED)
+	g_speed[id] = get_user_maxspeed(id)
+	cs_set_player_maxspeed_auto(id, g_speed[id] * BERSERK_SPEED)
 	set_user_rendering(id, kRenderFxGlowShell, 0, 255, 0, kRenderNormal, 25)
 	set_fov(id, 110)
 	emit_sound(id, CHAN_VOICE, SOUND_BERSERK, 1.0, ATTN_NORM, 0, PITCH_NORM)
@@ -363,8 +377,11 @@ public end_berserk(taskid)
 	if (!is_user_connected(id))
 		return
 
-	cs_set_player_maxspeed_auto(id, get_cvar_float("zp_nemesis_speed"))
-	set_user_rendering(id, kRenderFxGlowShell, 255, 0, 0, kRenderNormal, 25)
+	cs_set_player_maxspeed_auto(id, g_speed[id])
+	if (g_stage[id])
+		set_user_rendering(id, kRenderFxGlowShell, 255, 0, 0, kRenderNormal, 25)
+	else
+		set_user_rendering(id)
 	set_fov(id, 90)
 }
 

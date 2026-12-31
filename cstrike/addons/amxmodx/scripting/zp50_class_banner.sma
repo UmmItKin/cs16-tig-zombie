@@ -27,6 +27,7 @@ new const LOGO[] = "gfx/tig/logo.tga"
 
 native tig_zombie_stage_get(id) // zp50_zombie_stages
 native tig_nemesis_ap(id)       // zp50_nemesis_moves
+native tig_special_get(id)      // zp50_special_zombies
 native tig_nemesis_rockets(id)
 
 new g_hud_aim
@@ -99,7 +100,11 @@ show_banner(viewer)
 	else if (stage)
 		formatex(name, charsmax(name), "G-virus Monster^nG-%d", stage)
 	else if (zp_core_is_zombie(id))
+	{
 		zp_class_zombie_get_name(zp_class_zombie_get_current(id), name, charsmax(name))
+		if (tig_special_get(id) == 2)
+			format(name, charsmax(name), "%s^nAP: %d/500", name, tig_nemesis_ap(id))
+	}
 	else
 		zp_class_human_get_name(zp_class_human_get_current(id), name, charsmax(name))
 
