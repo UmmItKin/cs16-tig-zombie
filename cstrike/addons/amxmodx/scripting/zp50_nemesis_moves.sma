@@ -59,7 +59,7 @@ new const SOUND_EXPLODE[][] = {
 new const SOUND_FIRE[] = "weapons/rocketfire1.wav"
 new const SOUND_BERSERK[] = "zombie_plague/TIG_SOUND/zombie_rampage.wav"
 new const SOUND_WALL[] = "zombie_plague/TIG_SOUND/Zombie_HitWall.wav"
-new const SOUND_HIT[] = "zombie_plague/TIG_SOUND/Zombie_HitBody.wav"
+new const SOUND_HIT[] = "zombie_plague/TIG_SOUND/Nemesis_Attack_Body1.wav"
 new const SOUND_MISS[][] = { "zombie_plague/TIG_SOUND/claw_miss_1.wav", "zombie_plague/TIG_SOUND/claw_miss_2.wav" }
 
 new g_item_rocket, g_spr_explosion, g_spr_trail, g_msg_fov
