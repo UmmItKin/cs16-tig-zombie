@@ -1,92 +1,189 @@
-# TIG — CS 1.6 Zombie Biohazard Restoration Project
+# TIG：CS 1.6 喪屍場復刻計劃
 
-> A **100% restoration** of the classic **[TiGservers.com] CS 1.6 server series: #11 Zombie Field (喪屍場, ZM|biohazard)**.
+> 目標是 **100% 復刻** 經典的 **[TiGservers.com] CS 1.6 伺服系列：#11 喪屍場（ZM|biohazard）**。
 
-Reference server (from the trailer [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw)): `ZM|biohazard` at `hk1.tig.hk:27021`, map `zm_toxic_house`, music "biohazard".
+參考影片是 [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw)：伺服器 `ZM|biohazard`，位址 `hk1.tig.hk:27021`，地圖 `zm_toxic_house`。
 
-This repo exists to recreate the memories of playing the CS 1.6 Zombie Field server at TiG. The goal is to **copy 100%** of the original gameplay, modes, models, sounds and every detail.
+這個專案想重現當年在 TiG 玩喪屍場的回憶，包括玩法、模式、模型、聲音和畫面。
 
-**Important: the project is still under planning.** Most gameplay is not finished yet. See [TODO.md](./TODO.md).
+**目前進度**：可以開伺服器玩，影片、舊截圖和 TiG 筆記裡看得到的玩法大多已完成。有些數值沒有資料，是估計的。完整清單和未完成的部分見 [TODO.md](./TODO.md)（英文）。
 
-## Usage
+## 開伺服器
 
-Test environment: **AMXX 1.9.0** + **Zombie Plague 5.0 (patched build)**.
+### Docker（建議）
 
-1. Install **HLDS**, **Metamod**, **AMXX** and **Zombie Plague 5.0 patched** first.
-2. Clone this repo, then copy its **`cstrike`** folder over your server's **`cstrike`** directory.
-3. Compile all `.sma` files and put the resulting `.amxx` files in `cstrike/addons/amxmodx/plugins/`.
-4. Start the server.
+需要 Docker 和 Docker Compose。HLDS 會在建置時從 Steam 下載，其他檔案都在這個專案裡。
 
-```shell
-./hlds_run -game cstrike +map de_dust2 +maxplayers 32 -insecure
+1. 在專案根目錄建立 `.env`：
+
+   ```shell
+   HOST_IP=127.0.0.1
+   ADMIN_NAME=你的遊戲名稱
+   ```
+
+   - `HOST_IP`：玩家連得到的位址。只在自己電腦玩用 `127.0.0.1`，給區域網路的人玩就填這台電腦的區域網路 IP。
+   - `ADMIN_NAME`：用這個名稱進場的人就是管理員。它只認名稱，任何人改成同名都會有權限，所以只適合區域網路。
+
+2. 建置並啟動：
+
+   ```shell
+   docker compose up -d --build
+   ```
+
+3. 在遊戲主控台輸入 `connect 127.0.0.1:27015`，或換成你的 `HOST_IP`。
+
+伺服器附帶：
+
+- 10 個 YaPB 機械人，不會說話。
+- HTTP 快速下載（8080 埠），玩家不用慢慢等模型和聲音。
+- SP、RP、等級和技能的存檔，放在 `tig-vault` volume，重開伺服器也會保留。
+
+預設地圖和人數在 `docker-compose.yml` 的 `MAP` 和 `MAXPLAYERS`。管理員可以在遊戲主控台用 `amx_map de_dust2` 換圖。`zm_toxic_house` 沒有現成的機械人路線檔，用的是自動分析的結果，所以機械人在這張圖比較被動。
+
+### 手動安裝
+
+1. 先裝好 HLDS、Metamod、AMXX 1.9.0 和 Zombie Plague 5.0 patched。
+2. 把這個專案的 `cstrike` 資料夾覆蓋到伺服器的 `cstrike`。
+3. 編譯 `cstrike/addons/amxmodx/scripting/` 的 `.sma`，把 `.amxx` 放進 `cstrike/addons/amxmodx/plugins/`。
+4. 啟動：
+
+   ```shell
+   ./hlds_run -game cstrike +map zm_toxic_house +maxplayers 32 -insecure
+   ```
+
+`Dockerfile` 還會修改幾個原版 ZP 檔案，例如勝利字句，以及 Leader 和 Supporter 的免費購買。手動安裝要自己照做，否則會少了這些功能。
+
+## 遊戲模式
+
+每局開場倒數 10 秒，期間可以自由走動，然後隨機選一個模式：
+
+| 模式 | 大約機會 | 內容 |
+|---|---|---|
+| 多人感染 | 25% | 一般喪屍局，頭屍有一個免費屍彈 |
+| Nemesis（N 王） | 33% | 一個玩家變 N 王，其他人是人類 |
+| G-Monster（G 王） | 33% | 一個玩家變 G 王，其他人是人類 |
+| NG | 8% | 一個 N 王加一個 G 王，對抗其他人 |
+
+除了多人感染，同一個模式不會連續出現兩局，所以實際比例會有些出入。機會可以在 `zombieplague.cfg` 的 `zp_nemesis_chance`、`zp_gmonster_chance` 和 `zp_ng_chance` 調整。
+
+N 王來自 Resident Evil 3，G 王（William Birkin）來自 Resident Evil 2，所以兩者各有自己的模式。原版 TiG 的 NG 混合模式也有保留。
+
+### N 王
+
+- **N-1**：左右鍵都是重擊，有機會一擊必殺。按 `R` 射火箭，火箭彈要用 SP 買，每 15 秒可射一發。
+- **N-2**：血量低於 1000 時進化，同樣有機會一擊必殺。
+- 損失的血量會變成 AP。儲滿 1000 AP 後按 `G` 加速 7 秒，N-2 在加速期間無敵，也推不動。
+
+### G 王
+
+- **G-1**：有機會一擊必殺。
+- **G-2**：扣 AP 是三倍。人類沒有 AP 時，再中一下就會變喪屍。
+- **G-3**：扣血是三倍，同時扣 AP。只有 G-3 會被打死。
+- 每次進化都會補滿血，並有幾秒無敵。
+- 每 25 秒得到一個屍王彈。中毒的人血量低於 30 會死，要用 AGH999、金色草藥或 501 AP 解毒。
+
+AP 可以擋住一擊必殺，但擋一次就會清零。
+
+## 人類
+
+### Leader
+
+每局隨機抽四個玩家，不能自己選。
+
+| Leader | HP | AP | 特點 |
+|---|---|---|---|
+| RPD Leon Kennedy | 600 | 500 | 有火、冰、光彈；Ada 在 1 米內時 ATK +30% |
+| Claire Redfield | 500 | 600 | 有火、冰、光彈 |
+| Ada Wong | 500 | 0 | 讓身邊的 Leon 變強 |
+| 免疫者 Leader | 450 | 400 | 影片中的免疫者 |
+
+- 四人都有 AK-47 和一把 7 發的左輪，左輪沒有後備子彈。
+- 左輪一槍打死普通喪屍。頭屍和王不會被一槍打死。
+- 只有 Leon 和 Claire 的冰彈可以冰住 N 王和 G 王。
+- Claire 和 Ada 使用女手模型，男女 Leader 的受傷聲和換彈聲也不同。
+
+### 普通人類
+
+每次重生隨機成為 Classic Human（100 HP）或特種部隊 Supporter（350 HP）。Supporter 和 Leader 買槍、買子彈和買冰彈都不用 SP。
+
+- 沒有 AP 時被抓會扣血和中毒，血量歸零就會變喪屍。
+- 刀的右鍵可以推開喪屍，推到普通喪屍加 1 SP。
+
+## 喪屍種類
+
+| 種類 | HP | 特點 |
+|---|---|---|
+| Infected | 400 | 跑得很快 |
+| Horde | 800 | 血多，走得慢 |
+| Scarer | 600 | 很難推開 |
+| Hunter | 400 | 跳得高，會爬牆 |
+
+頭屍的血量是兩倍。
+
+## SP、RP、等級和技能
+
+- **SP**：每造成 300 點傷害得 1 SP（VIP 是 280），用來買物品和 ATK。
+- **RP**：每殺一隻喪屍得 3 RP，新玩家有 205 RP，用來買商城物品。
+- **等級**：殺喪屍得 EXP，每級得 1 點技能點。
+- **Combo**：連續殺 5 隻喪屍，士氣升一級。
+- **技能**：可以學跳躍上升、速度提升和擊退喪屍。三樣學齊後 ATK +1%，可以推動無敵喪屍和王，並可以在專體和專耐之間選一個。
+
+## 指令和按鍵
+
+| 輸入 | 功能 |
+|---|---|
+| `M` | 遊戲主選單 |
+| `N` | 開關夜視（要先買） |
+| `/shop` | 商城 |
+| `/skill` | 技能 |
+| `/upgrade` | 用 1 SP 買 ATK +1% |
+| `/potion` | 用 80 RP 買 1 小時體力藥水 |
+| `/armor` | 用 10 SP 買 AGH999 |
+| `/vip` | VIP 說明 |
+| `/unstuck` | 卡住時脫身 |
+
+`M` 和 `N` 是 CS 的預設按鍵。
+
+## 專案結構
+
+```
+.
+├── Dockerfile                # 伺服器和快速下載兩個映像檔
+├── docker-compose.yml
+├── docker-entrypoint.sh
+├── TODO.md                   # 完整功能清單和進度
+└── cstrike/
+    ├── addons/amxmodx/
+    │   ├── configs/          # 數值、價錢和插件清單
+    │   └── scripting/        # .sma 原始碼
+    ├── addons/yapb/          # zm_toxic_house 的機械人路線
+    ├── maps/                 # zm_toxic_house
+    ├── models/               # 玩家、喪屍、手和武器模型
+    ├── sound/                # TiG 的聲音和音樂
+    ├── sprites/              # 屍彈爆炸效果
+    └── gfx/                  # 觀戰時的 TIG 標誌
 ```
 
-## Mode Introduction
+主要插件：
 
-The server plays three modes only: **Multiple Infection** (the default), **Nemesis** and **G-Monster**. The other Zombie Plague modes are commented out in `plugins-zp50_ammopacks.ini`.
+| 檔案 | 內容 |
+|---|---|
+| `zp50_zombie_stages.sma` | N-1、N-2、G-1、G-2、G-3 的規則 |
+| `zp50_nemesis_moves.sma` | N 王的火箭、加速和聲音 |
+| `zp50_gvirus_monster.sma` | G 王的模型、聲音和屍王彈 |
+| `zp50_gamemode_gmonster.sma`、`zp50_gamemode_ng.sma` | G-Monster 和 NG 模式 |
+| `zp50_stage_music.sma` | N 王和 G 王各階段的音樂 |
+| `zp50_class_zombie_tig.sma`、`zp50_hunter_moves.sma` | 四種喪屍 |
+| `zp50_round_leader.sma`、`zp50_leader_weapons.sma` | 抽 Leader 和派武器 |
+| `zp50_poison.sma` | 中毒 |
+| `zp50_sp_exp.sma` | SP、RP、等級、Combo、HUD 和商城 |
+| `zp50_skills.sma` | 技能 |
+| `zp50_item_*.sma` | 物品和購買規則 |
+| `zp50_main_menu.sma` | `M` 選單 |
 
-Two modes are designed so far, named after the original **Resident Evil** settings.
+想改數值，先看 `cstrike/addons/amxmodx/configs/`：
 
-> ⚠️ Difference from the original TiG: TiG used **NG MODE** (Nemesis and G mixed together). But if you have played RE, you know **Nemesis is from RE3 and the G-Virus (William Birkin) is from RE2**, so this project splits them into two modes to match the source games.
-
-- **Resident Evil 2** (G line: William / G-Monster)
-- **Resident Evil 3** (N line: Nemesis)
-
-### Resident Evil 2
-
-Each round picks three Leaders:
-
-- **RPD Leon Kennedy**
-- **Claire Redfield**
-- **Ada Wong**
-
-A fourth player becomes the trailer's **免疫者 Leader** (Immune Leader).
-
-#### RE2 mode settings
-
-When RPD Leon Kennedy is within 1 metre of Ada, Leon's ATK rises by 30%. This recreates the story beat in the original game where Ada needs Leon to hurry and rescue her.
-
-#### Leader settings
-
-The three Leaders get different pistols and rifles, each with its own stats and model:
-
-**RPD Leon Kennedy:**
-- USP pistol (Matilda)
-- Shotgun
-- Three special ammo types: frost, fire, and flash
-
-**Claire Redfield:**
-- USP pistol (SLS 60)
-- Shotgun
-- Three special ammo types: frost, fire, and flash
-
-## Project Structure
-
-```
-cstrike/
-├── addons/amxmodx/
-│   ├── configs/              # zombieplague.cfg / .ini config files
-│   └── scripting/           # .sma source code (compile it yourself)
-│       ├── WeaponDynamicLight.sma      # Muzzle flash light (own addition, not TiG)
-│       ├── zp50_grenade_fire.sma       # Fire grenade (Dynamic Light)
-│       ├── zp50_grenade_frost.sma      # Frost grenade (Dynamic Light)
-│       ├── zp50_item_armor.sma         # Armor AP 100 (green screen fade)
-│       ├── zp50_item_healthkit.sma     # Health kit HP 100 / HP 300 (blue screen fade)
-│       ├── zp50_item_infection_bomb.sma # Infection bomb (zombie hits drain armor)
-│       ├── zp50_zombie_stages.sma      # N-1/N-2 and G-1/G-2/G-3 rules
-│       ├── zp50_map_lights.sma         # Colored light areas from the trailer
-│       ├── zp50_nemesis_moves.sma      # N line: RPG (R), berserk (G), hit sounds
-│       ├── zp50_gvirus_monster.sma     # G line: models, hurt sound, poison grenade
-│       ├── zp50_sp_exp.sma             # SP, levels, /shop
-│       └── zp50_server_list.sma        # Chat broadcast of other servers
-├── models/
-│   ├── player/              # Leader Leon / Claire, Admin, N1 player models
-│   └── zombie_plague/TIG_MODEL/  # Zombie hand models (v_n2, v_human_knife)
-└── sound/zombie_plague/TIG_SOUND/  # TiG-specific sounds
-```
-
-> For full feature progress (what is written and what is not), see [TODO.md](./TODO.md).
-
-## Reference
-
-- Resident Evil weapon data: https://residentevil.fandom.com/wiki/Weapons_(RE2_remake)
+- `zombieplague.cfg`：模式機會、N 王數值、夜視、燈光等。
+- `zombieplague.ini`：聲音、可買的槍、霧等。
+- `zp_extraitems.ini`：物品的 SP 價錢。
+- `plugins-zp50_ammopacks.ini`：載入哪些插件，次序有影響。
