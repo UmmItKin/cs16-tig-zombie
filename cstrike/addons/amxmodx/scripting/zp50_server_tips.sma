@@ -28,6 +28,14 @@ public plugin_init()
 	set_task(TIP_INTERVAL, "show_tip", 0, "", 0, "b")
 }
 
+// The client uses sv_downloadurl only once per map and server until the game is closed.
+// "httpstop" clears that memory, so files added later are fetched over HTTP too.
+public client_putinserver(id)
+{
+	if (!is_user_bot(id))
+		client_cmd(id, "httpstop")
+}
+
 public show_tip()
 {
 	client_print_color(0, print_team_default, "^4%s", g_tips[g_tip_index])
