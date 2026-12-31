@@ -7,8 +7,7 @@
 	The parts of the reference trailer's screen that belong to no other plugin:
 	the red class name at the top center ("免疫者 Leader", "G-virus Monster"),
 	the green name of the player under the crosshair, and the TIG logo in the
-	corner while spectating. Replaces ZP's own HUD info line, so the ammo packs
-	are shown here too.
+	corner while spectating. Replaces ZP's own HUD info line.
 
 	The banner is a director HUD message: normal ones have only 4 channels.
 
@@ -21,7 +20,6 @@
 #include <zp50_class_zombie>
 #include <zp50_class_nemesis>
 #include <zp50_class_survivor>
-#include <zp50_ammopacks>
 
 #define DRC_CMD_BANNER 9 // hltv.h
 
@@ -107,10 +105,4 @@ show_banner(viewer)
 
 	set_dhudmessage(255, 0, 0, -1.0, id == viewer ? 0.05 : 0.12, 0, 0.0, 1.0, 0.0, 0.0)
 	show_dhudmessage(viewer, "%s", name)
-
-	if (id == viewer)
-	{
-		set_dhudmessage(255, 180, 0, 0.02, 0.88, 0, 0.0, 1.0, 0.0, 0.0)
-		show_dhudmessage(viewer, "Ammo Packs: %d", zp_ammopacks_get(id))
-	}
 }

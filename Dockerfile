@@ -39,6 +39,7 @@ COPY --chown=steam:steam metamod-1.21.1-am.zip amxmodx-1.9.0-*-linux.tar.gz zp_p
 RUN cd ${HLDS_DIR}/cstrike \
  && for f in /tmp/mods/*-base-linux.tar.gz /tmp/mods/*-cstrike-linux.tar.gz; do tar xzf "$f" || exit 1; done \
  && for f in /tmp/mods/*.zip; do unzip -qo "$f" || exit 1; done \
+ && sed -i -E '/^(AMMO_PACKS|NOT_ENOUGH_AMMO)/s/ammo packs|彈藥包|弹药袋/SP/I' addons/amxmodx/data/lang/zombie_plague.txt \
  && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > addons/metamod/plugins.ini
 
 # 3. TIG files win over stock ones (.dockerignore keeps local stock files out).

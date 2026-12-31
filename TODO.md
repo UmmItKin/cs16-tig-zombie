@@ -44,7 +44,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 
 - [x] Disable the E key for the RPG (R fires it)
 - [x] Below 1000 HP becomes N-2
-- [x] RPG ammo must be bought (extra item, 5 ammo packs)
+- [x] RPG ammo must be bought (extra item, 5 SP)
 - [x] Left click is the same as right click
 - [x] Sounds for hitting a wall, hitting a player, and missing
 - [x] 1000 AP lets it go berserk (HP lost becomes AP; G key; 7 seconds, 1.3x speed)

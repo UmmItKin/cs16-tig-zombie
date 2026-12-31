@@ -8,7 +8,8 @@
 	combo and sometimes a herb from zombie kills, as shown in the reference
 	trailer. Zombies earn a little SP and EXP per human. SP buys ATK (/upgrade),
 	a timed health potion (/potion) and AGH999 (/armor), or all of them from the
-	/shop menu. Progress is saved in data/vault/tig_sp.vault.
+	/shop menu. SP is ZP's ammo pack count, so the extra items cost SP as well.
+	Progress is saved in data/vault/tig_sp.vault, every round and on disconnect.
 	Items marked guess are guesses, see TODO.md.
 
 ================================================================================*/
@@ -21,6 +22,7 @@
 #include <zp50_core>
 #include <zp50_class_human>
 #include <zp50_class_nemesis>
+#include <zp50_ammopacks>
 
 native tig_poison_cure(id) // zp50_gvirus_monster
 native tig_atk_infinite(id) // zp50_leader_weapons
@@ -47,7 +49,6 @@ native tig_atk_infinite(id) // zp50_leader_weapons
 #define ARMOR_COST 50        // guess
 
 new Float:g_damage[33]
-new g_sp[33]
 new g_exp[33]
 new g_rp[33]
 new g_combo[33]
@@ -78,6 +79,7 @@ public plugin_init()
 	cvar_vip_flag = register_cvar("zp_sp_vip_flag", "t") // guess: VIP flag, set it to your server's flag
 
 	g_vault = nvault_open("tig_sp")
+	register_event("HLTV", "save_all", "a", "1=0", "2=0") // every round start
 	g_hud_sp = CreateHudSyncObj()
 	g_hud_exp = CreateHudSyncObj()
 	g_hud_status = CreateHudSyncObj()
@@ -111,7 +113,7 @@ public client_putinserver(id)
 		return
 
 	parse(data, part[0], 11, part[1], 11, part[2], 11, part[3], 11, part[4], 11, part[5], 11)
-	g_sp[id] = str_to_num(part[0])
+	zp_ammopacks_set(id, str_to_num(part[0]))
 	g_exp[id] = str_to_num(part[1])
 	g_level[id] = max(str_to_num(part[2]), 1)
 	g_atk[id] = str_to_num(part[3])
@@ -121,20 +123,34 @@ public client_putinserver(id)
 
 public client_disconnected(id)
 {
-	if (g_key[id][0])
-	{
-		new data[80]
-		formatex(data, charsmax(data), "%d %d %d %d %d %d", g_sp[id], g_exp[id], g_level[id], g_atk[id], g_potion_until[id], g_rp[id])
-		nvault_set(g_vault, g_key[id], data)
-		g_key[id][0] = 0
-	}
+	save_player(id)
+	g_key[id][0] = 0
 	reset_player(id)
+}
+
+save_player(id)
+{
+	if (!g_key[id][0])
+		return
+
+	new data[80]
+	formatex(data, charsmax(data), "%d %d %d %d %d %d", zp_ammopacks_get(id), g_exp[id], g_level[id], g_atk[id], g_potion_until[id], g_rp[id])
+	nvault_set(g_vault, g_key[id], data)
+}
+
+// A killed server never calls client_disconnected. Closing the vault writes it to disk.
+public save_all()
+{
+	for (new id = 1; id <= MaxClients; id++)
+		save_player(id)
+
+	nvault_close(g_vault)
+	g_vault = nvault_open("tig_sp")
 }
 
 reset_player(id)
 {
 	g_damage[id] = 0.0
-	g_sp[id] = 0
 	g_exp[id] = 0
 	g_rp[id] = 0
 	g_combo[id] = 0
@@ -184,12 +200,12 @@ public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type
 	while (g_damage[attacker] >= per_sp)
 	{
 		g_damage[attacker] -= per_sp
-		g_sp[attacker]++
 		gained++
 	}
 
 	if (gained)
 	{
+		add_sp(attacker, gained)
 		set_hudmessage(255, 180, 0, -1.0, 0.36, 0, 0.0, 1.5, 0.1, 0.5)
 		ShowSyncHudMsg(attacker, g_hud_sp, "Get SP")
 		show_status(attacker)
@@ -230,7 +246,7 @@ reward_zombie(victim, attacker)
 	if (attacker == victim || !is_user_connected(attacker) || !zp_core_is_zombie(attacker))
 		return
 
-	g_sp[attacker] += ZOMBIE_SP
+	add_sp(attacker, ZOMBIE_SP)
 	add_exp(attacker, ZOMBIE_EXP)
 }
 
@@ -238,7 +254,7 @@ reward_zombie(victim, attacker)
 public tig_fw_zombie_stage(id, stage)
 {
 	if (stage > 1 && !zp_class_nemesis_get(id))
-		g_sp[id] = max(g_sp[id] - EVOLVE_SP, 0)
+		add_sp(id, -EVOLVE_SP)
 }
 
 // Fires after ZP has set the class HP
@@ -262,6 +278,11 @@ give_herb(id)
 
 	get_user_name(id, name, charsmax(name))
 	client_print_color(0, print_team_default, "^3[獎勵] %s 隨機獲得^4%s", name, gold ? "金色草藥" : "紅色草藥")
+}
+
+add_sp(id, amount)
+{
+	zp_ammopacks_set(id, max(zp_ammopacks_get(id) + amount, 0))
 }
 
 // EXP needed to finish a level. Progress resets on each level-up.
@@ -304,7 +325,7 @@ show_status(id)
 			return
 
 		set_hudmessage(255, 255, 0, 0.745, 0.79, 0, 0.0, 1.2, 0.0, 0.0)
-		ShowSyncHudMsg(id, g_hud_status, "SP : %d | Level : %d^nEXP: %d/%d", g_sp[target], g_level[target], g_exp[target], exp_cap(g_level[target]))
+		ShowSyncHudMsg(id, g_hud_status, "SP : %d | Level : %d^nEXP: %d/%d", zp_ammopacks_get(target), g_level[target], g_exp[target], exp_cap(g_level[target]))
 		return
 	}
 
@@ -313,7 +334,7 @@ show_status(id)
 		formatex(atk, charsmax(atk), "%d%%", 100 + g_atk[id] * UPGRADE_ATK)
 
 	set_hudmessage(255, 120, 110, 0.585, 0.87, 1, 0.0, 1.2, 0.0, 0.0)
-	ShowSyncHudMsg(id, g_hud_status, "HP: %d | SP: %d | RP: %d | ATK: %s^nLevel: %d | EXP: %d/%d | Combo: %d", get_user_health(id), g_sp[id], g_rp[id], atk, g_level[id], g_exp[id], exp_cap(g_level[id]), g_combo[id])
+	ShowSyncHudMsg(id, g_hud_status, "HP: %d | SP: %d | RP: %d | ATK: %s^nLevel: %d | EXP: %d/%d | Combo: %d", get_user_health(id), zp_ammopacks_get(id), g_rp[id], atk, g_level[id], g_exp[id], exp_cap(g_level[id]), g_combo[id])
 }
 
 // Trailer format: [商城] name 購買了 item
@@ -327,7 +348,7 @@ shop_announce(id, const item[], const extra[] = "")
 public cmd_shop(id)
 {
 	new text[96], left = max(g_potion_until[id] - get_systime(), 0)
-	formatex(text, charsmax(text), "\y[商城]\w SP: %d", g_sp[id])
+	formatex(text, charsmax(text), "\y[商城]\w SP: %d", zp_ammopacks_get(id))
 	new menu = menu_create(text, "shop_pick")
 
 	formatex(text, charsmax(text), "ATK +%d%% \y%d SP", UPGRADE_ATK, UPGRADE_COST)
@@ -364,13 +385,13 @@ public cmd_vip(id)
 
 public cmd_upgrade(id)
 {
-	if (g_sp[id] < UPGRADE_COST)
+	if (zp_ammopacks_get(id) < UPGRADE_COST)
 	{
 		client_print(id, print_chat, "[TIG] /upgrade costs %d SP.", UPGRADE_COST)
 		return PLUGIN_HANDLED
 	}
 
-	g_sp[id] -= UPGRADE_COST
+	add_sp(id, -UPGRADE_COST)
 	g_atk[id]++
 	show_status(id)
 	return PLUGIN_HANDLED
@@ -378,13 +399,13 @@ public cmd_upgrade(id)
 
 public cmd_potion(id)
 {
-	if (g_sp[id] < POTION_COST)
+	if (zp_ammopacks_get(id) < POTION_COST)
 	{
 		client_print(id, print_chat, "[TIG] /potion costs %d SP.", POTION_COST)
 		return PLUGIN_HANDLED
 	}
 
-	g_sp[id] -= POTION_COST
+	add_sp(id, -POTION_COST)
 	if (g_potion_until[id] <= get_systime() && is_user_alive(id) && !zp_core_is_zombie(id))
 		set_user_health(id, get_user_health(id) + POTION_HP)
 	g_potion_until[id] = max(g_potion_until[id], get_systime()) + POTION_TIME
@@ -398,13 +419,13 @@ public cmd_armor(id)
 	if (!is_user_alive(id) || zp_core_is_zombie(id))
 		return PLUGIN_HANDLED
 
-	if (g_sp[id] < ARMOR_COST)
+	if (zp_ammopacks_get(id) < ARMOR_COST)
 	{
 		client_print(id, print_chat, "[TIG] /armor costs %d SP.", ARMOR_COST)
 		return PLUGIN_HANDLED
 	}
 
-	g_sp[id] -= ARMOR_COST
+	add_sp(id, -ARMOR_COST)
 	set_user_armor(id, ARMOR_TARGET)
 	tig_poison_cure(id)
 	shop_announce(id, "AGH999")
