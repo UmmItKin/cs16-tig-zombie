@@ -22,6 +22,7 @@
 #include <zp50_core>
 #include <zp50_class_human>
 #include <zp50_class_nemesis>
+#include <zp50_class_zombie>
 #include <zp50_ammopacks>
 
 native tig_poison_cure(id) // zp50_poison
@@ -44,9 +45,10 @@ native tig_atk_infinite(id) // zp50_leader_weapons
 #define EXP_CURVE 16.25      // guess: cap = 16.25 * level^2, within 2% of trailer levels 44, 51, 148
 #define UPGRADE_COST 1       // guess
 #define UPGRADE_ATK 1        // guess: +1% ATK per upgrade
-#define POTION_COST 20       // guess
+#define POTION_RP 80         // mall screenshot
+#define START_RP 205         // TiG notes
 #define POTION_HP 100        // guess: extra HP in every human life
-#define ARMOR_COST 50        // guess
+#define ARMOR_COST 10        // TiG notes
 
 new Float:g_damage[33]
 new g_exp[33]
@@ -152,7 +154,7 @@ reset_player(id)
 {
 	g_damage[id] = 0.0
 	g_exp[id] = 0
-	g_rp[id] = 0
+	g_rp[id] = START_RP
 	g_combo[id] = 0
 	g_level[id] = 1
 	g_atk[id] = 0
@@ -329,6 +331,18 @@ show_status(id)
 		return
 	}
 
+	// Format and color from the owner's 2021 remake
+	if (zp_core_is_zombie(id))
+	{
+		new class[32] = "Nemesis"
+		if (!zp_class_nemesis_get(id))
+			zp_class_zombie_get_name(zp_class_zombie_get_current(id), class, charsmax(class))
+
+		set_hudmessage(255, 255, 0, 0.585, 0.87, 0, 0.0, 1.2, 0.0, 0.0)
+		ShowSyncHudMsg(id, g_hud_status, "HP: %d | Class: %s | SP: %d^nLevel: %d | Exp: %d/%d | Combo: %d", get_user_health(id), class, zp_ammopacks_get(id), g_level[id], g_exp[id], exp_cap(g_level[id]), g_combo[id])
+		return
+	}
+
 	new atk[16] = "無限"
 	if (!tig_atk_infinite(id))
 		formatex(atk, charsmax(atk), "%d%%", 100 + g_atk[id] * UPGRADE_ATK)
@@ -345,33 +359,52 @@ shop_announce(id, const item[], const extra[] = "")
 	client_print_color(0, print_team_red, "^4[商城]^1 %s 購買了 ^3%s^1%s", name, item, extra)
 }
 
+// Items 1 to 6 are the mall from an old screenshot, paid with RP. The rest costs SP.
+// ponytail: nobody remembers what the grey ones do. Give them a price check and an effect once known.
 public cmd_shop(id)
 {
-	new text[96], left = max(g_potion_until[id] - get_systime(), 0)
-	formatex(text, charsmax(text), "\y[商城]\w SP: %d", zp_ammopacks_get(id))
+	new text[96], left = potion_left(id)
+	formatex(text, charsmax(text), "\y商城^n\wRP: %d | SP: %d", g_rp[id], zp_ammopacks_get(id))
 	new menu = menu_create(text, "shop_pick")
+	new off = menu_makecallback("shop_item_off")
 
-	formatex(text, charsmax(text), "ATK +%d%% \y%d SP", UPGRADE_ATK, UPGRADE_COST)
-	menu_additem(menu, text)
-	formatex(text, charsmax(text), "體力藥水 (1小時) \y%d SP", POTION_COST)
+	menu_additem(menu, "槍械經驗轉移工具", _, _, off)
+	menu_additem(menu, "槍械雙經 | 150 RP 1小時", _, _, off)
+	menu_additem(menu, "彈藥改造 | 150 RP 1小時", _, _, off)
+	menu_additem(menu, "士氣之證", _, _, off)
 	if (left)
-		format(text, charsmax(text), "%s \r剩餘 %d 分鐘", text, (left + 59) / 60)
+	{
+		formatex(text, charsmax(text), "體力藥水 | \y尚餘時間: %d分鐘", (left + 59) / 60)
+		menu_additem(menu, text, _, _, off)
+	}
+	else
+	{
+		formatex(text, charsmax(text), "體力藥水 | \y%d RP 1小時", POTION_RP)
+		menu_additem(menu, text)
+	}
+	menu_additem(menu, "火焰覺醒 | $80 1小時", _, _, off)
+
+	formatex(text, charsmax(text), "AGH999 | \y%d SP", ARMOR_COST)
 	menu_additem(menu, text)
-	formatex(text, charsmax(text), "AGH999 (%d AP 並解除中毒) \y%d SP", ARMOR_TARGET, ARMOR_COST)
+	formatex(text, charsmax(text), "ATK +%d%% | \y%d SP", UPGRADE_ATK, UPGRADE_COST)
 	menu_additem(menu, text)
 
 	menu_display(id, menu)
 	return PLUGIN_HANDLED
 }
 
+public shop_item_off(id, menu, item) return ITEM_DISABLED
+
+potion_left(id) return max(g_potion_until[id] - get_systime(), 0)
+
 public shop_pick(id, menu, item)
 {
 	menu_destroy(menu)
 	switch (item)
 	{
-		case 0: cmd_upgrade(id)
-		case 1: cmd_potion(id)
-		case 2: cmd_armor(id)
+		case 4: cmd_potion(id)
+		case 6: cmd_armor(id)
+		case 7: cmd_upgrade(id)
 	}
 	return PLUGIN_HANDLED
 }
@@ -399,16 +432,22 @@ public cmd_upgrade(id)
 
 public cmd_potion(id)
 {
-	if (zp_ammopacks_get(id) < POTION_COST)
+	new left = potion_left(id)
+	if (left)
 	{
-		client_print(id, print_chat, "[TIG] /potion costs %d SP.", POTION_COST)
+		client_print_color(id, print_team_default, "^4[商城]^1 體力藥水 尚餘時間: %d分鐘", (left + 59) / 60)
+		return PLUGIN_HANDLED
+	}
+	if (g_rp[id] < POTION_RP)
+	{
+		client_print_color(id, print_team_default, "^4[商城]^1 體力藥水需要 %d RP", POTION_RP)
 		return PLUGIN_HANDLED
 	}
 
-	add_sp(id, -POTION_COST)
-	if (g_potion_until[id] <= get_systime() && is_user_alive(id) && !zp_core_is_zombie(id))
+	g_rp[id] -= POTION_RP
+	if (is_user_alive(id) && !zp_core_is_zombie(id))
 		set_user_health(id, get_user_health(id) + POTION_HP)
-	g_potion_until[id] = max(g_potion_until[id], get_systime()) + POTION_TIME
+	g_potion_until[id] = get_systime() + POTION_TIME
 	shop_announce(id, "體力藥水", " (1小時)")
 	show_status(id)
 	return PLUGIN_HANDLED
