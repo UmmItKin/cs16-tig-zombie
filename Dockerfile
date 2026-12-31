@@ -77,12 +77,13 @@ USER steam
 COPY --chown=steam:steam cstrike/ ${HLDS_DIR}/cstrike/
 
 # 5. Compile every plugin in the load list; a TIG .sma overrides the ZP one of the same name.
+#    After an error amxxpc still exits 0 and writes a broken .amxx, so read its log too.
 RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
  && chmod +x amxxpc \
  && for p in $(sed -nE 's/^([A-Za-z0-9_]+)\.amxx.*/\1/p' ../configs/plugins-zp50_ammopacks.ini); do \
         src=$p.sma; [ -f "$src" ] || src=zp50/$p.sma; \
         ./amxxpc "$src" -iinclude -o../plugins/$p.amxx > /tmp/amxxpc.log 2>&1; \
-        [ -f ../plugins/$p.amxx ] || { echo "FAILED: $src"; cat /tmp/amxxpc.log; exit 1; }; \
+        [ -f ../plugins/$p.amxx ] && ! grep -q ' error [0-9]' /tmp/amxxpc.log || { echo "FAILED: $src"; cat /tmp/amxxpc.log; exit 1; }; \
     done
 
 # HLDS wants a TTY for its console: use `docker run -it` or compose `tty: true`.
