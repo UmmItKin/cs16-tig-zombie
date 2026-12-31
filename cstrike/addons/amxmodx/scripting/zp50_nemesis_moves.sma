@@ -11,7 +11,7 @@
 	- HP lost turns into AP. At 1000 AP, G (drop) starts the berserk. N-2 takes no
 	  damage and no knockback while it lasts (TiG notes).
 	- The Combiner (zp50_special_zombies) uses the same berserk for 500 AP.
-	- Own sounds for hitting a wall, hitting a player and missing.
+	- Every claw attack sounds like a heavy punch: player, wall or air.
 	Bots buy, fire and go berserk on their own.
 
 	Must load after zp50_zombie_sounds: both answer the same knife sound on the
@@ -59,9 +59,7 @@ new const SOUND_EXPLODE[][] = {
 }
 new const SOUND_FIRE[] = "weapons/rocketfire1.wav"
 new const SOUND_BERSERK[] = "zombie_plague/TIG_SOUND/zombie_rampage.wav"
-new const SOUND_WALL[] = "zombie_plague/TIG_SOUND/Zombie_HitWall.wav"
 new const SOUND_HIT[] = "zombie_plague/TIG_SOUND/Nemesis_Attack_Body1.wav"
-new const SOUND_MISS[][] = { "zombie_plague/TIG_SOUND/claw_miss_1.wav", "zombie_plague/TIG_SOUND/claw_miss_2.wav" }
 
 new g_item_rocket, g_spr_explosion, g_spr_trail, g_msg_fov
 new g_stage[33]        // 0 = not Nemesis, 1 = N-1, 2 = N-2
@@ -88,10 +86,7 @@ public plugin_precache()
 		precache_sound(SOUND_EXPLODE[i])
 	precache_sound(SOUND_FIRE)
 	precache_sound(SOUND_BERSERK)
-	precache_sound(SOUND_WALL)
 	precache_sound(SOUND_HIT)
-	for (new i = 0; i < sizeof SOUND_MISS; i++)
-		precache_sound(SOUND_MISS[i])
 }
 
 public plugin_init()
@@ -415,14 +410,10 @@ public fw_EmitSound(id, channel, const sample[], Float:volume, Float:attn, flags
 	if (!(1 <= id <= MaxClients) || !g_stage[id] || !equal(sample, "weapons/knife_", 14))
 		return FMRES_IGNORED
 
-	if (equal(sample[14], "slash", 5))
-		emit_sound(id, channel, SOUND_MISS[random(sizeof SOUND_MISS)], volume, attn, flags, pitch)
-	else if (equal(sample[14], "hitwall", 7))
-		emit_sound(id, channel, SOUND_WALL, volume, attn, flags, pitch)
-	else if (equal(sample[14], "hit", 3) || equal(sample[14], "stab", 4))
-		emit_sound(id, channel, SOUND_HIT, volume, attn, flags, pitch)
-	else
+	// The rest is knife_deploy
+	if (!equal(sample[14], "slash", 5) && !equal(sample[14], "hit", 3) && !equal(sample[14], "stab", 4))
 		return FMRES_IGNORED
 
+	emit_sound(id, channel, SOUND_HIT, volume, attn, flags, pitch)
 	return FMRES_SUPERCEDE
 }

@@ -51,6 +51,8 @@ RUN cd ${HLDS_DIR}/cstrike \
  && sed -i -e 's/zp_items_get_cost(itemid)/(tig_buys_free(id, itemid) ? 0 : &)/' -e 's/get_pcvar_num(cvar_buy_ammo_cost_ammopacks)/(tig_buys_free(id, -1) ? 0 : &)/' \
         -e 's/^#include <zp50_ammopacks>/&\nnative tig_buys_free(id, itemid)/' addons/amxmodx/scripting/zp50/zp50_items_ammopacks.sma addons/amxmodx/scripting/zp50/zp50_buy_zones.sma \
  && [ "$(cat addons/amxmodx/scripting/zp50/zp50_items_ammopacks.sma addons/amxmodx/scripting/zp50/zp50_buy_zones.sma | grep -c 'tig_buys_free')" = 7 ] \
+ && sed -i -e 's/zp_class_nemesis_get(ID_NIGHTVISION)/(& || tig_zombie_stage_get(ID_NIGHTVISION))/' -e 's/^#include <zp50_core>/&\nnative tig_zombie_stage_get(id)/' addons/amxmodx/scripting/zp50/zp50_nightvision.sma \
+ && [ "$(grep -c tig_zombie_stage_get addons/amxmodx/scripting/zp50/zp50_nightvision.sma)" = 2 ] \
  && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > addons/metamod/plugins.ini
 
 # 3. YaPB bots: 10 of them, no chat, voice chatter or radio. ZP removes the map objectives, so ignore those too.
