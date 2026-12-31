@@ -17,6 +17,7 @@ cstrike/addons/amxmodx/plugins
 cstrike/addons/amxmodx/configs/*
 !cstrike/addons/amxmodx/configs/*zp50*.ini
 !cstrike/addons/amxmodx/configs/zombieplague.*
+!cstrike/addons/amxmodx/configs/zp_extraitems.ini
 cstrike/addons/amxmodx/scripting/amxxpc*
 cstrike/addons/amxmodx/scripting/compile.sh
 cstrike/addons/amxmodx/scripting/include/*

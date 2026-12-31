@@ -4,28 +4,32 @@
 
 - [x] Fire grenade (Dynamic Light effect)
 - [x] Frost grenade (Dynamic Light effect)
-- [x] HP 100, HP 300 (blue screen fade), up to the class's full HP
-- [x] AP 100, AP 300 (green screen fade)
+- [x] HP 120 for 5 SP (blue screen fade), up to 200 HP or the class's full HP (the 200 is a guess)
+- [x] AP 100, AP 300, AGH999 (green screen fade)
+- [x] Buy list and SP prices from the TiG notes (`configs/zp_extraitems.ini`); one flare per round
 - [x] Infection bomb: zombie hits drain armor
 
 ## Gameplay
 
 Ticked items are coded and loaded. Numbers marked "guess" in the `.sma` files still need tuning.
-Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand-in" marks the ones it did not have.
+Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG collection. "Stand-in" marks the ones neither had.
 
 ### Human
 
 - [x] Fall damage sound
-- [x] Right-click knife knocks back zombies
-- [x] Reload plays a RELOADING sound (stand-in: synthetic male and female voice, not L4D2)
-- [x] No AP left: a claw takes HP and poisons (purple pulsing screen, purple glow, 3 HP/s for 10 s, both guesses); HP at 0 turns into a zombie. AGH999 cures it
+- [x] Right-click knife knocks back zombies, +1 SP on a normal zombie
+- [x] Reload plays a RELOADING sound (male and female voices from the old collection)
+- [x] No AP left: a claw takes HP and poisons (purple pulsing screen, purple glow, 3 HP/s for 10 s, both guesses); HP at 0 turns into a zombie. AGH999 or 501 AP cures it
+- [x] Skills (`/skill`): jump, speed, push; with all three, hits push invulnerable zombies and bosses, and body or endurance opens (+5 HP or AP every 3 s from 500 to 600). One point per level and all strengths are guesses
+- [ ] "提升槍械基本傷害 100" from the notes: unclear, not coded
 
 ### Male Leader: Leon
 
 - [x] Pistol kills a zombie in one shot
 - [x] Default full HP is 600
 - [x] Default full armor is 500 AP
-- [x] Fall damage sound (male; stand-in: stock CS grunt)
+- [x] Hurt sound (male), falls included
+- [x] Revolver model
 - [x] Gives fire, frost and flash grenades (flash = ZP flare)
 - [x] Frost grenade can freeze Nemesis and G-Monster; nobody else's can (text said "fire"; coded as frost, confirm)
 - [x] Right-click knife knocks back any zombie
@@ -35,8 +39,8 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Pistol kills a zombie in one shot
 - [x] Default full HP is 500
 - [x] Default full armor is 600 AP
-- [ ] Hand model is the CSO female hand (no such model in the repo or the resource pack)
-- [x] Fall damage sound (female; stand-in: the same grunt pitched up)
+- [x] CSO female hands: revolver, AK-47, knife and grenades (Ada too)
+- [x] Hurt sound (female), falls included
 - [x] Gives fire, frost and flash grenades (flash = ZP flare)
 - [x] Frost grenade can freeze Nemesis and G-Monster; nobody else's can (text said "fire"; coded as frost, confirm)
 - [x] Right-click knocks back any zombie
@@ -45,7 +49,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 
 - [x] Disable the E key for the RPG (R fires it)
 - [x] Below 1000 HP becomes N-2
-- [x] RPG ammo must be bought (extra item, 5 SP)
+- [x] RPG ammo must be bought (extra item, 5 SP); 15 s reload, 550 damage at the center
 - [x] Left click is the same as right click
 - [x] Sounds for hitting a wall, hitting a player, and missing
 - [x] 1000 AP lets it go berserk (HP lost becomes AP; G key; 7 seconds, 1.3x speed)
@@ -55,7 +59,8 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Chance of a one-hit kill
 - [x] Left and right click both attack
 - [x] Sounds for hitting a wall, hitting a player, and missing
-- [x] 1000 AP lets it go berserk (HP lost becomes AP; G key; 7 seconds, 1.3x speed)
+- [x] 1000 AP lets it go berserk (HP lost becomes AP; G key; 7 seconds, 1.3x speed), no damage and no knockback meanwhile
+- [x] Own body model
 
 ### G-1
 
@@ -64,7 +69,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Below 1000 HP becomes G-2
 - [x] Hand model and body model (William Birkin)
 - [x] Hurt sound
-- [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
+- [x] Gives special G-virus zombie grenades, one more every 25 s (drains 100 AP; deadly poison kills below 30 HP)
 
 ### G-2
 
@@ -74,7 +79,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Hand model and body model (William Birkin)
 - [x] Hurt sound
 - [x] When a human has no AP left, one more hit turns them into a zombie
-- [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
+- [x] Gives special G-virus zombie grenades, one more every 25 s (drains 100 AP; deadly poison kills below 30 HP)
 
 ### G-3
 
@@ -83,7 +88,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Hand model and body model (William Birkin)
 - [x] Hurt sound
 - [x] Dies when HP runs out
-- [x] Gives special G-virus zombie grenades (drains 100 AP and poisons)
+- [x] Gives special G-virus zombie grenades, one more every 25 s (drains 100 AP; deadly poison kills below 30 HP)
 
 ### Zombie classes (from the TiG notes)
 
@@ -92,8 +97,21 @@ Models and sounds come from `tig-zombie-mod-remake-oo` where it had them. "Stand
 - [x] Scarer: Half-Life 2 zombie without a headcrab, 600 HP (the owner's 2021 remake shows 1200, read as the first zombie's double HP), little knockback
 - [x] Hunter: Left 4 Dead Hunter, 400 HP, jumps high and climbs walls, leap sound
 - [x] Yellow hands for Infected, Horde and Scarer
+- [x] The first zombies start with a free infection bomb
+- [x] A killed zombie with less than 100 SP gets 1 SP until 3:24 is left
 - [x] Yellow zombie HUD: `HP | Class | SP` and `Level | Exp | Combo`
 - [ ] Speed and knockback numbers are guesses
+
+### Screens and sounds (from old screenshots and the TiG notes)
+
+- [x] M menu `TiG 喪屍場遊戲列表`; `/unstuck` replaces the old item
+- [x] Countdown `喪屍在 N 秒後出現`
+- [x] Green HUD with `Combo(E)` for normal humans, salmon with `Combo` for leaders
+- [x] Combo and morale lines every 5 kills (one screenshot shows 15 kills = level 4; the 5 is a guess)
+- [x] Dark map (`zp_lighting "b"`) and fog
+- [ ] `rtv` map vote
+- [ ] `camper-zone` countdown
+- [ ] NG mode (Nemesis and G together), CB, M and Boomber: in the notes, but the owner asked for three modes only
 
 ## From the reference video
 
@@ -123,8 +141,6 @@ Source: [Rtwg6HNA-qw](https://www.youtube.com/watch?v=Rtwg6HNA-qw), the ZM|bioha
 - [ ] `/hats`: only typed in chat, no hat is visible
 - [ ] Mall items that are listed but grey, because nobody knows yet what they do: 槍械經驗轉移工具, 槍械雙經, 彈藥改造, 士氣之證, 火焰覺醒
 - [ ] The AK-47 with blue stripes: no such model in any resource pack
-- [ ] The black revolver and Claire's hands: found in the old collection, not added yet
-- [ ] Map `zm_toxic_house`, named in the credits
 
 ## Custom features (not TiG)
 

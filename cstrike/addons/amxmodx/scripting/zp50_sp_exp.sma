@@ -7,8 +7,7 @@
 	Humans earn SP (ability points) from damage dealt to zombies, and EXP, RP,
 	combo and sometimes a herb from zombie kills, as shown in the reference
 	trailer. Zombies earn a little SP and EXP per human. SP buys ATK (/upgrade),
-	a timed health potion (/potion) and AGH999 (/armor), or all of them from the
-	/shop menu. SP is ZP's ammo pack count, so the extra items cost SP as well.
+	and RP a timed health potion (/potion), also in the /shop menu. SP is ZP's ammo pack count, so the extra items cost SP as well.
 	Progress is saved in data/vault/tig_sp.vault, every round and on disconnect.
 	Items marked guess are guesses, see TODO.md.
 
@@ -27,11 +26,11 @@
 
 native tig_poison_cure(id) // zp50_poison
 native tig_atk_infinite(id) // zp50_leader_weapons
+native tig_is_leader(id)    // same
 
 // Values from the trailer. Lines marked guess are not in the trailer.
 #define SP_DAMAGE 300.0      // trailer
 #define SP_DAMAGE_VIP 280.0  // trailer
-#define ARMOR_TARGET 999     // trailer: AGH999
 #define POTION_TIME 3600     // trailer: "1 hour"
 #define EXP_KILL_MIN 32      // trailer kills gave 32 to 224, no rule visible: random
 #define EXP_KILL_MAX 224
@@ -48,7 +47,16 @@ native tig_atk_infinite(id) // zp50_leader_weapons
 #define POTION_RP 80         // mall screenshot
 #define START_RP 205         // TiG notes
 #define POTION_HP 100        // guess: extra HP in every human life
-#define ARMOR_COST 10        // TiG notes
+#define COMBO_STEP 5         // screenshot: 15 kills gave morale level 4, so one level per 5 from level 1
+#define POOR_ZOMBIE_SP 100   // TiG notes: a killed zombie with less SP than this gets 1 SP
+#define POOR_ZOMBIE_LEFT 204 // TiG notes: until 3:24 is left on the clock
+
+new const g_combo_sound[][] = {
+	"zombie_plague/TIG_SOUND/triplekill.wav",
+	"zombie_plague/TIG_SOUND/multikill.wav",
+	"zombie_plague/TIG_SOUND/incredible.wav"
+}
+new const SOUND_LEVEL[] = "zombie_plague/TIG_SOUND/promoted.wav"
 
 new Float:g_damage[33]
 new g_exp[33]
@@ -57,11 +65,31 @@ new g_combo[33]
 new g_level[33]
 new g_atk[33]
 new g_potion_until[33]
+new g_skills[33] // zp50_skills owns the meaning
+new Float:g_round_start
 new g_victim_hp
 new g_vault, g_key[33][48]
 
 new cvar_vip_flag
 new g_hud_sp, g_hud_exp, g_hud_status
+
+public plugin_precache()
+{
+	for (new i = 0; i < sizeof g_combo_sound; i++)
+		precache_sound(g_combo_sound[i])
+	precache_sound(SOUND_LEVEL)
+}
+
+public plugin_natives()
+{
+	register_native("tig_level_get", "native_level_get")
+	register_native("tig_skills_get", "native_skills_get")
+	register_native("tig_skills_set", "native_skills_set")
+}
+
+public native_level_get(plugin, params) return g_level[get_param(1)]
+public native_skills_get(plugin, params) return g_skills[get_param(1)]
+public native_skills_set(plugin, params) g_skills[get_param(1)] = get_param(2)
 
 public plugin_init()
 {
@@ -76,7 +104,6 @@ public plugin_init()
 	register_clcmd("say /shop", "cmd_shop")
 	register_clcmd("say /upgrade", "cmd_upgrade")
 	register_clcmd("say /potion", "cmd_potion")
-	register_clcmd("say /armor", "cmd_armor")
 
 	cvar_vip_flag = register_cvar("zp_sp_vip_flag", "t") // guess: VIP flag, set it to your server's flag
 
@@ -110,17 +137,18 @@ public client_putinserver(id)
 		formatex(g_key[id], charsmax(g_key[]), "name:%s", name)
 	}
 
-	new data[80], time, part[6][12]
+	new data[80], time, part[7][12]
 	if (!nvault_lookup(g_vault, g_key[id], data, charsmax(data), time))
 		return
 
-	parse(data, part[0], 11, part[1], 11, part[2], 11, part[3], 11, part[4], 11, part[5], 11)
+	parse(data, part[0], 11, part[1], 11, part[2], 11, part[3], 11, part[4], 11, part[5], 11, part[6], 11)
 	zp_ammopacks_set(id, str_to_num(part[0]))
 	g_exp[id] = str_to_num(part[1])
 	g_level[id] = max(str_to_num(part[2]), 1)
 	g_atk[id] = str_to_num(part[3])
 	g_potion_until[id] = str_to_num(part[4])
 	g_rp[id] = str_to_num(part[5])
+	g_skills[id] = str_to_num(part[6])
 }
 
 public client_disconnected(id)
@@ -136,13 +164,14 @@ save_player(id)
 		return
 
 	new data[80]
-	formatex(data, charsmax(data), "%d %d %d %d %d %d", zp_ammopacks_get(id), g_exp[id], g_level[id], g_atk[id], g_potion_until[id], g_rp[id])
+	formatex(data, charsmax(data), "%d %d %d %d %d %d %d", zp_ammopacks_get(id), g_exp[id], g_level[id], g_atk[id], g_potion_until[id], g_rp[id], g_skills[id])
 	nvault_set(g_vault, g_key[id], data)
 }
 
 // A killed server never calls client_disconnected. Closing the vault writes it to disk.
 public save_all()
 {
+	g_round_start = get_gametime()
 	for (new id = 1; id <= MaxClients; id++)
 		save_player(id)
 
@@ -159,6 +188,7 @@ reset_player(id)
 	g_level[id] = 1
 	g_atk[id] = 0
 	g_potion_until[id] = 0
+	g_skills[id] = 0
 }
 
 bool:is_vip(id)
@@ -227,6 +257,10 @@ public fw_Killed_Pre(victim, attacker, shouldgib)
 	{
 		g_rp[attacker] += RP_PER_KILL
 		g_combo[attacker]++
+		if (g_combo[attacker] % COMBO_STEP == 0)
+			combo_announce(attacker)
+		if (zp_ammopacks_get(victim) < POOR_ZOMBIE_SP && round_left() > POOR_ZOMBIE_LEFT)
+			add_sp(victim, 1)
 		add_exp(attacker, random_num(EXP_KILL_MIN, EXP_KILL_MAX))
 		if (random_num(1, 100) <= HERB_CHANCE)
 			give_herb(attacker)
@@ -235,6 +269,18 @@ public fw_Killed_Pre(victim, attacker, shouldgib)
 		reward_zombie(victim, attacker)
 
 	return HAM_IGNORED
+}
+
+round_left() return floatround(get_cvar_float("mp_roundtime") * 60.0 - (get_gametime() - g_round_start))
+
+// Both lines are from an old TiG screenshot
+combo_announce(id)
+{
+	new name[32], step = g_combo[id] / COMBO_STEP
+	get_user_name(id, name, charsmax(name))
+	client_print_color(0, print_team_red, "^3[Combo] %s 已殺死 %d 隻喪屍!!!! 士氣指數上升 1 點!!!!", name, g_combo[id])
+	client_print_color(0, print_team_red, "^4[TiG] %s 的士氣達到 ^3%d ^4等級!!!!", name, step + 1)
+	client_cmd(id, "spk ^"%s^"", g_combo_sound[min(step, sizeof g_combo_sound) - 1])
 }
 
 public zp_fw_core_infect_post(id, attacker)
@@ -305,6 +351,7 @@ add_exp(id, amount)
 		g_level[id]++
 
 		ShowSyncHudMsg(id, g_hud_exp, "LEVEL UP: %d", g_level[id])
+		client_cmd(id, "spk ^"%s^"", SOUND_LEVEL)
 	}
 	show_status(id)
 }
@@ -347,8 +394,13 @@ show_status(id)
 	if (!tig_atk_infinite(id))
 		formatex(atk, charsmax(atk), "%d%%", 100 + g_atk[id] * UPGRADE_ATK)
 
-	set_hudmessage(255, 120, 110, 0.585, 0.87, 1, 0.0, 1.2, 0.0, 0.0)
-	ShowSyncHudMsg(id, g_hud_status, "HP: %d | SP: %d | RP: %d | ATK: %s^nLevel: %d | EXP: %d/%d | Combo: %d", get_user_health(id), zp_ammopacks_get(id), g_rp[id], atk, g_level[id], g_exp[id], exp_cap(g_level[id]), g_combo[id])
+	// Trailer leader: salmon, "Combo". Normal human in an old screenshot: green, "Combo(E)"
+	new bool:leader = bool:tig_is_leader(id)
+	if (leader)
+		set_hudmessage(255, 120, 110, 0.585, 0.87, 1, 0.0, 1.2, 0.0, 0.0)
+	else
+		set_hudmessage(100, 220, 100, 0.585, 0.87, 0, 0.0, 1.2, 0.0, 0.0)
+	ShowSyncHudMsg(id, g_hud_status, "HP: %d | SP: %d | RP: %d | ATK: %s^nLevel: %d | EXP: %d/%d | %s: %d", get_user_health(id), zp_ammopacks_get(id), g_rp[id], atk, g_level[id], g_exp[id], exp_cap(g_level[id]), leader ? "Combo" : "Combo(E)", g_combo[id])
 }
 
 // Trailer format: [商城] name 購買了 item
@@ -359,7 +411,7 @@ shop_announce(id, const item[], const extra[] = "")
 	client_print_color(0, print_team_red, "^4[商城]^1 %s 購買了 ^3%s^1%s", name, item, extra)
 }
 
-// Items 1 to 6 are the mall from an old screenshot, paid with RP. The rest costs SP.
+// Items 1 to 6 are the mall from an old screenshot, paid with RP. ATK costs SP.
 // ponytail: nobody remembers what the grey ones do. Give them a price check and an effect once known.
 public cmd_shop(id)
 {
@@ -384,8 +436,6 @@ public cmd_shop(id)
 	}
 	menu_additem(menu, "火焰覺醒 | $80 1小時", _, _, off)
 
-	formatex(text, charsmax(text), "AGH999 | \y%d SP", ARMOR_COST)
-	menu_additem(menu, text)
 	formatex(text, charsmax(text), "ATK +%d%% | \y%d SP", UPGRADE_ATK, UPGRADE_COST)
 	menu_additem(menu, text)
 
@@ -403,8 +453,7 @@ public shop_pick(id, menu, item)
 	switch (item)
 	{
 		case 4: cmd_potion(id)
-		case 6: cmd_armor(id)
-		case 7: cmd_upgrade(id)
+		case 6: cmd_upgrade(id)
 	}
 	return PLUGIN_HANDLED
 }
@@ -449,25 +498,6 @@ public cmd_potion(id)
 		set_user_health(id, get_user_health(id) + POTION_HP)
 	g_potion_until[id] = get_systime() + POTION_TIME
 	shop_announce(id, "體力藥水", " (1小時)")
-	show_status(id)
-	return PLUGIN_HANDLED
-}
-
-public cmd_armor(id)
-{
-	if (!is_user_alive(id) || zp_core_is_zombie(id))
-		return PLUGIN_HANDLED
-
-	if (zp_ammopacks_get(id) < ARMOR_COST)
-	{
-		client_print(id, print_chat, "[TIG] /armor costs %d SP.", ARMOR_COST)
-		return PLUGIN_HANDLED
-	}
-
-	add_sp(id, -ARMOR_COST)
-	set_user_armor(id, ARMOR_TARGET)
-	tig_poison_cure(id)
-	shop_announce(id, "AGH999")
 	show_status(id)
 	return PLUGIN_HANDLED
 }

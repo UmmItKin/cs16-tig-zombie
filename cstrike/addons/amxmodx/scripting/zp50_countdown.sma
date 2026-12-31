@@ -4,7 +4,8 @@
 	-*- [ZP] Round Start Countdown -*-
 	-----------------------------------
 
-	Shows 10 9 8 ... 1 in the middle of the screen until the game mode starts.
+	Counts 10 9 8 ... 1 in the middle of the screen until the game mode starts, with
+	the words and color of an old TiG screenshot.
 	Everybody can move meanwhile: mp_freezetime is 0. The first number is
 	zp_gamemode_delay, both are in zombieplague.cfg.
 
@@ -40,8 +41,8 @@ public count()
 		return
 	}
 
-	set_dhudmessage(255, 0, 0, -1.0, 0.35, 0, 0.0, 0.9, 0.0, 0.1)
-	show_dhudmessage(0, "%d", g_left--)
+	set_dhudmessage(255, 160, 0, -1.0, 0.35, 0, 0.0, 0.9, 0.0, 0.1)
+	show_dhudmessage(0, "喪屍在 %d 秒後出現", g_left--)
 }
 
 // Also when an admin starts a mode early

@@ -7,6 +7,9 @@
 	This plugin is part of Zombie Plague Mod and is distributed under the
 	terms of the GNU General Public License. Check ZP_ReadMe.txt for details.
 	
+	TIG: titles, order and colors from an old TiG screenshot. There is no item 5.
+	Unstuck moved to "say /unstuck".
+	
 ================================================================================*/
 
 #include <amxmodx>
@@ -30,7 +33,7 @@
 const OFFSET_CSMENUCODE = 205
 
 // Menu keys
-const KEYSMENU = MENU_KEY_1|MENU_KEY_2|MENU_KEY_3|MENU_KEY_4|MENU_KEY_5|MENU_KEY_6|MENU_KEY_7|MENU_KEY_8|MENU_KEY_9|MENU_KEY_0
+const KEYSMENU = MENU_KEY_1|MENU_KEY_2|MENU_KEY_3|MENU_KEY_4|MENU_KEY_6|MENU_KEY_9|MENU_KEY_0
 
 #define flag_get(%1,%2) (%1 & (1 << (%2 & 31)))
 #define flag_get_boolean(%1,%2) (flag_get(%1,%2) ? true : false)
@@ -52,6 +55,7 @@ public plugin_init()
 	
 	register_clcmd("say /zpmenu", "clcmd_zpmenu")
 	register_clcmd("say zpmenu", "clcmd_zpmenu")
+	register_clcmd("say /unstuck", "clcmd_unstuck")
 	
 	// Menus
 	register_menu("Main Menu", KEYSMENU, "menu_main")
@@ -122,55 +126,27 @@ public client_putinserver(id)
 	flag_set(g_ChooseTeamOverrideActive, id)
 }
 
+add_item(menu[], size, number, const text[], bool:available, const end[] = "^n")
+{
+	new len = strlen(menu)
+	formatex(menu[len], size - len, available ? "\r%d.\w %s%s" : "\d%d. %s%s", number, text, end)
+}
+
 // Main Menu
 show_menu_main(id)
 {
-	static menu[250]
-	new len
-	
-	// Title
-	len += formatex(menu[len], charsmax(menu) - len, "\yZombie Plague %s^n^n", ZP_VERSION_STR_LONG)
-	
-	// 1. Buy menu
-	if (LibraryExists(LIBRARY_BUYMENUS, LibType_Library) && (get_pcvar_num(cvar_buy_custom_primary)
-	|| get_pcvar_num(cvar_buy_custom_secondary) || get_pcvar_num(cvar_buy_custom_grenades)) && is_user_alive(id))
-		len += formatex(menu[len], charsmax(menu) - len, "\r1.\w %L^n", id, "MENU_BUY")
-	else
-		len += formatex(menu[len], charsmax(menu) - len, "\d1. %L^n", id, "MENU_BUY")
-	
-	// 2. Extra Items
-	if (LibraryExists(LIBRARY_ITEMS, LibType_Library) && is_user_alive(id))
-		len += formatex(menu[len], charsmax(menu) - len, "\r2.\w %L^n", id, "MENU_EXTRABUY")
-	else
-		len += formatex(menu[len], charsmax(menu) - len, "\d2. %L^n", id, "MENU_EXTRABUY")
-	
-	// 3. Zombie class
-	if (LibraryExists(LIBRARY_ZOMBIECLASSES, LibType_Library) && zp_class_zombie_get_count() > 1)
-		len += formatex(menu[len], charsmax(menu) - len, "\r3.\w %L^n", id, "MENU_ZCLASS")
-	else
-		len += formatex(menu[len], charsmax(menu) - len, "\d3. %L^n", id, "MENU_ZCLASS")
-	
-	// 4. Unstuck
-	if (LibraryExists(LIBRARY_RANDOMSPAWN, LibType_Library) && is_user_alive(id))
-		len += formatex(menu[len], charsmax(menu) - len, "\r4.\w %L^n", id, "MENU_UNSTUCK")
-	else
-		len += formatex(menu[len], charsmax(menu) - len, "\d4. %L^n", id, "MENU_UNSTUCK")
-	
-	// 5. Help
-	len += formatex(menu[len], charsmax(menu) - len, "\r5.\w %L^n^n", id, "MENU_INFO")
-	
-	// 6. Choose Team
-	len += formatex(menu[len], charsmax(menu) - len, "\r6.\w %L^n^n", id, "MENU_CHOOSE_TEAM")
-	
-	// 9. Admin menu
-	if (LibraryExists(LIBRARY_ADMIN_MENU, LibType_Library) && is_user_admin(id))
-		len += formatex(menu[len], charsmax(menu) - len, "\r9.\w %L", id, "MENU_ADMIN")
-	else
-		len += formatex(menu[len], charsmax(menu) - len, "\d9. %L", id, "MENU_ADMIN")
-	
-	// 0. Exit
-	len += formatex(menu[len], charsmax(menu) - len, "^n^n\r0.\w %L", id, "MENU_EXIT")
-	
+	new menu[512] = "\yTiG 喪屍場遊戲列表^n^n"
+	new bool:alive = bool:is_user_alive(id)
+
+	add_item(menu, charsmax(menu), 1, "開啓手槍列表", alive && LibraryExists(LIBRARY_BUYMENUS, LibType_Library) && (get_pcvar_num(cvar_buy_custom_primary)
+	|| get_pcvar_num(cvar_buy_custom_secondary) || get_pcvar_num(cvar_buy_custom_grenades)))
+	add_item(menu, charsmax(menu), 2, "購買列表", alive && LibraryExists(LIBRARY_ITEMS, LibType_Library))
+	add_item(menu, charsmax(menu), 3, "喪屍種類列表", LibraryExists(LIBRARY_ZOMBIECLASSES, LibType_Library) && zp_class_zombie_get_count() > 1)
+	add_item(menu, charsmax(menu), 4, "VIP 申請方法", true)
+	add_item(menu, charsmax(menu), 6, "加入觀看者", true, "^n^n")
+	add_item(menu, charsmax(menu), 9, "管理員專用", LibraryExists(LIBRARY_ADMIN_MENU, LibType_Library) && is_user_admin(id), "^n^n^n")
+	add_item(menu, charsmax(menu), 0, "離開", true)
+
 	// Fix for AMXX custom menus
 	set_pdata_int(id, OFFSET_CSMENUCODE, 0)
 	show_menu(id, KEYSMENU, menu, -1, "Main Menu")
@@ -221,28 +197,9 @@ public menu_main(id, key)
 			else
 				zp_colored_print(id, "%L", id, "CMD_NOT_ZCLASSES")
 		}
-		case 3: // Unstuck
+		case 3: // VIP
 		{
-			// Check if player is stuck
-			if (LibraryExists(LIBRARY_RANDOMSPAWN, LibType_Library) && is_user_alive(id))
-			{
-				if (is_player_stuck(id))
-				{
-					// Move to an initial spawn
-					if (get_pcvar_num(cvar_random_spawning))
-						zp_random_spawn_do(id, true) // random spawn (including CSDM)
-					else
-						zp_random_spawn_do(id, false) // regular spawn
-				}
-				else
-					zp_colored_print(id, "%L", id, "CMD_NOT_STUCK")
-			}
-			else
-				zp_colored_print(id, "%L", id, "CMD_NOT")
-		}
-		case 4: // Help Menu
-		{
-			show_help(id)
+			client_cmd(id, "say /vip")
 		}
 		case 5: // Menu override
 		{
@@ -261,16 +218,15 @@ public menu_main(id, key)
 	return PLUGIN_HANDLED;
 }
 
-// Help MOTD
-show_help(id)
+public clcmd_unstuck(id)
 {
-	static motd[1024]
-	new len
-	
-	len += formatex(motd[len], charsmax(motd) - len, "%L", id, "MOTD_INFO11", "Zombie Plague Mod", ZP_VERSION_STR_LONG, "ZP Dev Team")
-	len += formatex(motd[len], charsmax(motd) - len, "%L", id, "MOTD_INFO12")
-	
-	show_motd(id, motd)
+	if (!LibraryExists(LIBRARY_RANDOMSPAWN, LibType_Library) || !is_user_alive(id))
+		zp_colored_print(id, "%L", id, "CMD_NOT")
+	else if (is_player_stuck(id))
+		zp_random_spawn_do(id, bool:get_pcvar_num(cvar_random_spawning)) // true = CSDM spawns too
+	else
+		zp_colored_print(id, "%L", id, "CMD_NOT_STUCK")
+	return PLUGIN_HANDLED;
 }
 
 // Check if a player is stuck (credits to VEN)
