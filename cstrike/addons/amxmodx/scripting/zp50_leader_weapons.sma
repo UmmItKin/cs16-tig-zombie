@@ -4,11 +4,12 @@
 	-*- [ZP] Leader Weapons: Leon, Claire & Ada -*-
 	---------------------------------------------
 
-	Leon, Claire and Ada spawn with an AK-47 and a Desert Eagle. A Desert Eagle
-	hit one-shots every zombie except the first zombie and Nemesis, as the owner
+	Leon, Claire, Ada and the Immune Leader spawn with an AK-47 and a Desert Eagle
+	with 7 rounds and no spare ones (trailer). A Desert Eagle hit one-shots every zombie except the first zombie and Nemesis, as the owner
 	asked for.
 	Leon's ATK is +30% while Ada is within 1 metre. Leon starts with 500 AP,
-	Claire with 600 AP, and both get fire, frost and flare grenades (TODO.md). Ada's loadout and AP are guesses.
+	Claire with 600 AP, and both get fire, frost and flare grenades (TODO.md). The
+	loadouts of Ada and the Immune Leader are guesses.
 
 ================================================================================*/
 
@@ -25,10 +26,11 @@
 #define RE2_ATK_MULT 1.3    // TODO: ATK +30%
 #define LEON_AP 500         // TODO
 #define CLAIRE_AP 600       // TODO
+#define IMMUNE_AP 400       // guess: the trailer's leader has 343 to 408
 
 #define LOADOUT_DELAY 0.2    // ZP's buy menu hands out weapons 0.1s after the cure
 
-new g_hclass_leon, g_hclass_claire, g_hclass_ada
+new g_hclass_leon, g_hclass_claire, g_hclass_ada, g_hclass_immune
 new bool:g_was_leader[33]
 
 public plugin_init()
@@ -38,18 +40,28 @@ public plugin_init()
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage_Pre")
 }
 
+public plugin_natives() register_native("tig_atk_infinite", "native_atk_infinite")
+
+// Trailer: the HUD shows infinite ATK while a leader holds the Desert Eagle
+public native_atk_infinite(plugin, params)
+{
+	new id = get_param(1)
+	return is_user_alive(id) && !zp_core_is_zombie(id) && is_leader(id) && get_user_weapon(id) == CSW_DEAGLE
+}
+
 // Classes are registered in plugin_precache of the class plugins, so look them up here
 public plugin_cfg()
 {
 	g_hclass_leon = zp_class_human_get_id("RPD Leon Kennedy")
 	g_hclass_claire = zp_class_human_get_id("Claire Redfield")
 	g_hclass_ada = zp_class_human_get_id("Ada Wong")
+	g_hclass_immune = zp_class_human_get_id("免疫者 Leader")
 }
 
 bool:is_leader(id)
 {
 	new classid = zp_class_human_get_current(id)
-	return classid == g_hclass_leon || classid == g_hclass_claire || classid == g_hclass_ada
+	return classid == g_hclass_leon || classid == g_hclass_claire || classid == g_hclass_ada || classid == g_hclass_immune
 }
 
 // Ada is alive and within 1 metre of the player
@@ -94,12 +106,18 @@ public give_loadout(id)
 	give_item(id, "weapon_knife")
 	give_item(id, "weapon_deagle")
 	give_item(id, "weapon_ak47")
-	cs_set_user_bpammo(id, CSW_DEAGLE, 35)
+	cs_set_user_bpammo(id, CSW_DEAGLE, 0)
 	cs_set_user_bpammo(id, CSW_AK47, 90)
 
 	new classid = zp_class_human_get_current(id)
 	if (classid == g_hclass_ada)
 		return
+
+	if (classid == g_hclass_immune)
+	{
+		set_user_armor(id, IMMUNE_AP)
+		return
+	}
 
 	set_user_armor(id, classid == g_hclass_leon ? LEON_AP : CLAIRE_AP)
 	give_item(id, "weapon_hegrenade")    // ZP fire

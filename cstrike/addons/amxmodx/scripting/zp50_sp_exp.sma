@@ -4,38 +4,53 @@
 	-*- [ZP] SP, EXP, Level and Shop -*-
 	-----------------------------------------
 
-	Humans earn SP (ability points) from damage dealt to zombies, and EXP and
-	levels from zombie kills, as shown in the reference trailer. SP buys ATK
-	(/upgrade), a timed strong potion (/potion) and 999 AP (/armor), or all of
-	them from the /shop menu. Progress is saved in data/vault/tig_sp.vault.
+	Humans earn SP (ability points) from damage dealt to zombies, and EXP, RP,
+	combo and sometimes a herb from zombie kills, as shown in the reference
+	trailer. Zombies earn a little SP and EXP per human. SP buys ATK (/upgrade),
+	a timed health potion (/potion) and AGH999 (/armor), or all of them from the
+	/shop menu. Progress is saved in data/vault/tig_sp.vault.
 	Items marked guess are guesses, see TODO.md.
 
 ================================================================================*/
 
 #include <amxmodx>
+#include <engine>
 #include <fun>
 #include <hamsandwich>
 #include <nvault>
 #include <zp50_core>
+#include <zp50_class_human>
+#include <zp50_class_nemesis>
 
 native tig_poison_cure(id) // zp50_gvirus_monster
+native tig_atk_infinite(id) // zp50_leader_weapons
 
 // Values from the trailer. Lines marked guess are not in the trailer.
 #define SP_DAMAGE 300.0      // trailer
 #define SP_DAMAGE_VIP 280.0  // trailer
-#define ARMOR_TARGET 999     // trailer: "back to 999 AP"
+#define ARMOR_TARGET 999     // trailer: AGH999
 #define POTION_TIME 3600     // trailer: "1 hour"
-#define EXP_PER_KILL 32      // guess: one trailer kill showed +32
-#define EXP_CURVE 16.25      // guess: cap = 16.25 * level^2, fits trailer levels 44, 51, 148
+#define EXP_KILL_MIN 32      // trailer kills gave 32 to 224, no rule visible: random
+#define EXP_KILL_MAX 224
+#define RP_PER_KILL 3        // trailer
+#define ZOMBIE_SP 1          // trailer: G-3 killing a human
+#define ZOMBIE_EXP 8         // trailer: same
+#define EVOLVE_SP 5          // trailer: every new G stage takes 5 SP
+#define HERB_CHANCE 10       // guess: percent per kill
+#define HERB_GOLD_CHANCE 25  // guess: percent of herbs
+#define HERB_HP 100          // guess: red herb. Gold: full HP, +100 AP, no poison
+#define EXP_CURVE 16.25      // guess: cap = 16.25 * level^2, within 2% of trailer levels 44, 51, 148
 #define UPGRADE_COST 1       // guess
 #define UPGRADE_ATK 1        // guess: +1% ATK per upgrade
 #define POTION_COST 20       // guess
-#define POTION_MULT 1.5      // guess
+#define POTION_HP 100        // guess: extra HP in every human life
 #define ARMOR_COST 50        // guess
 
 new Float:g_damage[33]
 new g_sp[33]
 new g_exp[33]
+new g_rp[33]
+new g_combo[33]
 new g_level[33]
 new g_atk[33]
 new g_potion_until[33]
@@ -43,7 +58,7 @@ new g_victim_hp
 new g_vault, g_key[33][48]
 
 new cvar_vip_flag
-new g_hud_popup, g_hud_status
+new g_hud_sp, g_hud_exp, g_hud_status
 
 public plugin_init()
 {
@@ -63,8 +78,10 @@ public plugin_init()
 	cvar_vip_flag = register_cvar("zp_sp_vip_flag", "t") // guess: VIP flag, set it to your server's flag
 
 	g_vault = nvault_open("tig_sp")
-	g_hud_popup = CreateHudSyncObj()
+	g_hud_sp = CreateHudSyncObj()
+	g_hud_exp = CreateHudSyncObj()
 	g_hud_status = CreateHudSyncObj()
+	set_task(1.0, "show_all_status", _, _, _, "b")
 }
 
 public plugin_end()
@@ -89,24 +106,25 @@ public client_putinserver(id)
 		formatex(g_key[id], charsmax(g_key[]), "name:%s", name)
 	}
 
-	new data[64], time, part[5][12]
+	new data[80], time, part[6][12]
 	if (!nvault_lookup(g_vault, g_key[id], data, charsmax(data), time))
 		return
 
-	parse(data, part[0], 11, part[1], 11, part[2], 11, part[3], 11, part[4], 11)
+	parse(data, part[0], 11, part[1], 11, part[2], 11, part[3], 11, part[4], 11, part[5], 11)
 	g_sp[id] = str_to_num(part[0])
 	g_exp[id] = str_to_num(part[1])
 	g_level[id] = max(str_to_num(part[2]), 1)
 	g_atk[id] = str_to_num(part[3])
 	g_potion_until[id] = str_to_num(part[4])
+	g_rp[id] = str_to_num(part[5])
 }
 
 public client_disconnected(id)
 {
 	if (g_key[id][0])
 	{
-		new data[64]
-		formatex(data, charsmax(data), "%d %d %d %d %d", g_sp[id], g_exp[id], g_level[id], g_atk[id], g_potion_until[id])
+		new data[80]
+		formatex(data, charsmax(data), "%d %d %d %d %d %d", g_sp[id], g_exp[id], g_level[id], g_atk[id], g_potion_until[id], g_rp[id])
 		nvault_set(g_vault, g_key[id], data)
 		g_key[id][0] = 0
 	}
@@ -118,6 +136,8 @@ reset_player(id)
 	g_damage[id] = 0.0
 	g_sp[id] = 0
 	g_exp[id] = 0
+	g_rp[id] = 0
+	g_combo[id] = 0
 	g_level[id] = 1
 	g_atk[id] = 0
 	g_potion_until[id] = 0
@@ -143,11 +163,7 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 
 	g_victim_hp = get_user_health(victim)
 
-	new Float:mult = (100.0 + float(g_atk[attacker] * UPGRADE_ATK)) / 100.0
-	if (g_potion_until[attacker] > get_systime())
-		mult *= POTION_MULT
-
-	SetHamParamFloat(4, damage * mult)
+	SetHamParamFloat(4, damage * (100.0 + float(g_atk[attacker] * UPGRADE_ATK)) / 100.0)
 	return HAM_HANDLED
 }
 
@@ -174,8 +190,8 @@ public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type
 
 	if (gained)
 	{
-		set_hudmessage(255, 255, 0, -1.0, 0.40, 0, 0.0, 1.5, 0.1, 0.1)
-		ShowSyncHudMsg(attacker, g_hud_popup, "Get SP")
+		set_hudmessage(255, 180, 0, -1.0, 0.36, 0, 0.0, 1.5, 0.1, 0.5)
+		ShowSyncHudMsg(attacker, g_hud_sp, "Get SP")
 		show_status(attacker)
 	}
 
@@ -184,50 +200,128 @@ public fw_TakeDamage_Post(victim, inflictor, attacker, Float:damage, damage_type
 
 public fw_Killed_Pre(victim, attacker, shouldgib)
 {
-	if (!is_human_hits_zombie(attacker, victim))
+	// Alive again: zp50_zombie_stages turned the kill into the next G stage
+	if (get_user_health(victim) > 0)
 		return HAM_IGNORED
 
-	add_exp(attacker, EXP_PER_KILL)
-
-	set_hudmessage(255, 255, 0, -1.0, 0.45, 0, 0.0, 1.5, 0.1, 0.1)
-	ShowSyncHudMsg(attacker, g_hud_popup, "+%d EXP", EXP_PER_KILL)
-	show_status(attacker)
+	g_combo[victim] = 0
+	if (is_human_hits_zombie(attacker, victim))
+	{
+		g_rp[attacker] += RP_PER_KILL
+		g_combo[attacker]++
+		add_exp(attacker, random_num(EXP_KILL_MIN, EXP_KILL_MAX))
+		if (random_num(1, 100) <= HERB_CHANCE)
+			give_herb(attacker)
+	}
+	else
+		reward_zombie(victim, attacker)
 
 	return HAM_IGNORED
+}
+
+public zp_fw_core_infect_post(id, attacker)
+{
+	g_combo[id] = 0
+	reward_zombie(id, attacker)
+}
+
+reward_zombie(victim, attacker)
+{
+	if (attacker == victim || !is_user_connected(attacker) || !zp_core_is_zombie(attacker))
+		return
+
+	g_sp[attacker] += ZOMBIE_SP
+	add_exp(attacker, ZOMBIE_EXP)
+}
+
+// Fired by zp50_zombie_stages
+public tig_fw_zombie_stage(id, stage)
+{
+	if (stage > 1 && !zp_class_nemesis_get(id))
+		g_sp[id] = max(g_sp[id] - EVOLVE_SP, 0)
+}
+
+// Fires after ZP has set the class HP
+public zp_fw_core_cure_post(id, attacker)
+{
+	if (g_potion_until[id] > get_systime())
+		set_user_health(id, get_user_health(id) + POTION_HP)
+}
+
+give_herb(id)
+{
+	new bool:gold = random_num(1, 100) <= HERB_GOLD_CHANCE
+	new name[32], hp = get_user_health(id), full = zp_class_human_get_max_health(id, zp_class_human_get_current(id))
+
+	set_user_health(id, max(hp, gold ? full : min(hp + HERB_HP, full)))
+	if (gold)
+	{
+		set_user_armor(id, get_user_armor(id) + 100)
+		tig_poison_cure(id)
+	}
+
+	get_user_name(id, name, charsmax(name))
+	client_print_color(0, print_team_default, "^3[獎勵] %s 隨機獲得^4%s", name, gold ? "金色草藥" : "紅色草藥")
 }
 
 // EXP needed to finish a level. Progress resets on each level-up.
 exp_cap(level)
 {
-	return floatround(EXP_CURVE * float(level) * float(level))
+	return max(floatround(EXP_CURVE * float(level) * float(level) / 100.0), 1) * 100
 }
 
 add_exp(id, amount)
 {
 	g_exp[id] += amount
+	set_hudmessage(255, 255, 0, -1.0, 0.84, 0, 0.0, 2.0, 0.1, 1.0)
+	ShowSyncHudMsg(id, g_hud_exp, "+ %d EXP", amount)
 
 	while (g_exp[id] >= exp_cap(g_level[id]))
 	{
 		g_exp[id] -= exp_cap(g_level[id])
 		g_level[id]++
 
-		set_hudmessage(255, 255, 0, -1.0, 0.35, 0, 0.0, 2.0, 0.1, 0.1)
-		ShowSyncHudMsg(id, g_hud_popup, "LEVEL UP: %d", g_level[id])
+		ShowSyncHudMsg(id, g_hud_exp, "LEVEL UP: %d", g_level[id])
 	}
+	show_status(id)
+}
+
+public show_all_status()
+{
+	new players[32], num
+	get_players(players, num, "ch")
+	for (new i = 0; i < num; i++)
+		show_status(players[i])
 }
 
 show_status(id)
 {
-	set_hudmessage(255, 255, 0, 0.60, 0.88, 0, 0.0, 3.0, 0.0, 0.0)
-	ShowSyncHudMsg(id, g_hud_status, "HP: %d | SP: %d | ATK: %d%%^nLevel: %d | EXP: %d/%d", get_user_health(id), g_sp[id], 100 + g_atk[id] * UPGRADE_ATK, g_level[id], g_exp[id], exp_cap(g_level[id]))
+	// Watching somebody: their numbers, in the trailer's spectator format
+	if (!is_user_alive(id))
+	{
+		new target = entity_get_int(id, EV_INT_iuser2)
+		if (!is_user_alive(target))
+			return
+
+		set_hudmessage(255, 255, 0, 0.745, 0.79, 0, 0.0, 1.2, 0.0, 0.0)
+		ShowSyncHudMsg(id, g_hud_status, "SP : %d | Level : %d^nEXP: %d/%d", g_sp[target], g_level[target], g_exp[target], exp_cap(g_level[target]))
+		return
+	}
+
+	new atk[16] = "無限"
+	if (!tig_atk_infinite(id))
+		formatex(atk, charsmax(atk), "%d%%", 100 + g_atk[id] * UPGRADE_ATK)
+
+	set_hudmessage(255, 120, 110, 0.585, 0.87, 1, 0.0, 1.2, 0.0, 0.0)
+	ShowSyncHudMsg(id, g_hud_status, "HP: %d | SP: %d | RP: %d | ATK: %s^nLevel: %d | EXP: %d/%d | Combo: %d", get_user_health(id), g_sp[id], g_rp[id], atk, g_level[id], g_exp[id], exp_cap(g_level[id]), g_combo[id])
 }
 
 // Trailer format: [商城] name 購買了 item
-shop_announce(id, const item[])
+shop_announce(id, const item[], const extra[] = "")
 {
 	new name[32]
 	get_user_name(id, name, charsmax(name))
-	client_print(0, print_chat, "[商城] %s 購買了 %s", name, item)
+	client_print_color(0, print_team_red, "^4[商城]^1 %s 購買了 ^3%s^1%s", name, item, extra)
 }
 
 public cmd_shop(id)
@@ -238,11 +332,11 @@ public cmd_shop(id)
 
 	formatex(text, charsmax(text), "ATK +%d%% \y%d SP", UPGRADE_ATK, UPGRADE_COST)
 	menu_additem(menu, text)
-	formatex(text, charsmax(text), "強力聚水 (1小時) \y%d SP", POTION_COST)
+	formatex(text, charsmax(text), "體力藥水 (1小時) \y%d SP", POTION_COST)
 	if (left)
 		format(text, charsmax(text), "%s \r剩餘 %d 分鐘", text, (left + 59) / 60)
 	menu_additem(menu, text)
-	formatex(text, charsmax(text), "重回 %d AP 並解除中毒 \y%d SP", ARMOR_TARGET, ARMOR_COST)
+	formatex(text, charsmax(text), "AGH999 (%d AP 並解除中毒) \y%d SP", ARMOR_TARGET, ARMOR_COST)
 	menu_additem(menu, text)
 
 	menu_display(id, menu)
@@ -264,7 +358,7 @@ public shop_pick(id, menu, item)
 public cmd_vip(id)
 {
 	// Trailer's SP rule, in its own words
-	client_print(id, print_chat, "[系統提示] 造成 %d 點傷害能獲得 1 SP (VIP 只需造成 %d 點傷害)", floatround(SP_DAMAGE), floatround(SP_DAMAGE_VIP))
+	client_print_color(id, print_team_default, "^4[遊戲提示] 造成 %d 點傷害能獲得 1 SP (VIP 只需造成 %d 點傷害)", floatround(SP_DAMAGE), floatround(SP_DAMAGE_VIP))
 	return PLUGIN_HANDLED
 }
 
@@ -291,8 +385,10 @@ public cmd_potion(id)
 	}
 
 	g_sp[id] -= POTION_COST
+	if (g_potion_until[id] <= get_systime() && is_user_alive(id) && !zp_core_is_zombie(id))
+		set_user_health(id, get_user_health(id) + POTION_HP)
 	g_potion_until[id] = max(g_potion_until[id], get_systime()) + POTION_TIME
-	shop_announce(id, "強力聚水 (1小時)")
+	shop_announce(id, "體力藥水", " (1小時)")
 	show_status(id)
 	return PLUGIN_HANDLED
 }
@@ -311,7 +407,7 @@ public cmd_armor(id)
 	g_sp[id] -= ARMOR_COST
 	set_user_armor(id, ARMOR_TARGET)
 	tig_poison_cure(id)
-	shop_announce(id, "重回 999 AP 並解除中毒")
+	shop_announce(id, "AGH999")
 	show_status(id)
 	return PLUGIN_HANDLED
 }

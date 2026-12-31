@@ -103,8 +103,6 @@ public tig_fw_zombie_stage(id, stage)
 	g_stage[id] = stage
 	cs_set_player_model(id, g_body[stage - 1])
 	cs_set_player_view_model(id, CSW_KNIFE, g_hand[stage - 1])
-	if (stage == 3)
-		set_user_rendering(id, kRenderFxGlowShell, 255, 0, 0, kRenderNormal, 25)
 
 	if (user_has_weapon(id, CSW_HEGRENADE))
 		cs_set_user_bpammo(id, CSW_HEGRENADE, cs_get_user_bpammo(id, CSW_HEGRENADE) + 1)
@@ -116,12 +114,15 @@ public tig_fw_zombie_stage(id, stage)
 public zp_fw_core_infect(id, attacker) reset_player(id)
 public zp_fw_core_cure(id, attacker) reset_player(id)
 public client_disconnected(id) reset_player(id)
-public fw_Killed_Post(id) reset_player(id)
+public fw_Killed_Post(id)
+{
+	// Still alive: zp50_zombie_stages turned the kill into the next stage
+	if (!is_user_alive(id))
+		reset_player(id)
+}
 
 reset_player(id)
 {
-	if (g_stage[id] == 3 && is_user_connected(id))
-		set_user_rendering(id)
 	g_stage[id] = 0
 	cure_poison(id)
 }

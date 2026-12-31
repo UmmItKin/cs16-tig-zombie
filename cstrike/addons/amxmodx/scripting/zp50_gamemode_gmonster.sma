@@ -21,7 +21,7 @@
 #include <zp50_class_zombie>
 #include <zp50_deathmatch>
 
-#define GMONSTER_HP_PER_PLAYER 1000 // guess: same as Nemesis
+#define GMONSTER_HP_PER_PLAYER 650 // trailer: 16250 HP with 25 players. Refilled at every stage.
 
 new g_hud_sync
 new cvar_gmonster_chance, cvar_gmonster_min_players
@@ -83,10 +83,8 @@ public zp_fw_gamemodes_start(game_mode_id)
 			cs_set_player_team(players[i], CS_TEAM_CT)
 	}
 
-	new name[32]
-	get_user_name(monster, name, charsmax(name))
-	set_hudmessage(255, 20, 20, -1.0, 0.17, 1, 0.0, 5.0, 1.0, 1.0, -1)
-	ShowSyncHudMsg(0, g_hud_sync, "%s is the G-virus Monster !!!", name)
+	set_hudmessage(255, 0, 255, -1.0, 0.18, 1, 0.0, 5.0, 1.0, 1.0, -1)
+	ShowSyncHudMsg(0, g_hud_sync, "G-virus Monster Detected")
 }
 
 // Random player who is not a leader. Falls back to a leader when there is nobody else.
@@ -97,7 +95,7 @@ pick_monster(const players[], num)
 	for (new i = 0; i < num; i++)
 	{
 		zp_class_human_get_real_name(zp_class_human_get_current(players[i]), name, charsmax(name))
-		if (!equal(name, "RPD Leon Kennedy") && !equal(name, "Claire Redfield") && !equal(name, "Ada Wong"))
+		if (!equal(name, "RPD Leon Kennedy") && !equal(name, "Claire Redfield") && !equal(name, "Ada Wong") && !equal(name, "免疫者 Leader"))
 			candidates[count++] = players[i]
 	}
 

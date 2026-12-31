@@ -7,7 +7,7 @@
 	Human classes: Leon 600 HP and Claire 500 HP (TODO.md), Ada (500 HP, guess),
 	plus the "Immune Leader" (450 HP, shown in the trailer) and the "Special
 	Forces Supporter" (350 HP, guess). Pistols, grenade ammo and armor defaults
-	are not set here. Leon, Claire and Ada cannot be picked from the class menu:
+	are not set here. The four leaders cannot be picked from the class menu:
 	only zp50_round_leader hands them out.
 
 ================================================================================*/
@@ -53,7 +53,7 @@ public plugin_precache()
 
 bool:is_leader_class(classid)
 {
-	return classid == g_hclass_leon || classid == g_hclass_claire || classid == g_hclass_ada
+	return classid == g_hclass_leon || classid == g_hclass_claire || classid == g_hclass_ada || classid == g_hclass_immune
 }
 
 // Only the draw can set a leader as the next class. While it does, block every other

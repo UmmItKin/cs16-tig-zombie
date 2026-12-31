@@ -5,7 +5,7 @@
 	-----------------------------
 
 	Every round, whatever the mode, random humans are drawn as Leon, Claire and
-	Ada (README.md). They keep the class until they are infected or respawn.
+	Ada (README.md), and one as the trailer's Immune Leader. They keep the class until they are infected or respawn.
 
 	This must not register a game mode: ZP pauses game mode plugins outside
 	their own rounds.
@@ -17,7 +17,7 @@
 #include <zp50_gamemodes>
 #include <zp50_class_human>
 
-new g_leader_classes[3]
+new g_leader_classes[4]
 new bool:g_drawn
 
 public plugin_init()
@@ -31,6 +31,7 @@ public plugin_cfg()
 	g_leader_classes[0] = zp_class_human_get_id("RPD Leon Kennedy")
 	g_leader_classes[1] = zp_class_human_get_id("Claire Redfield")
 	g_leader_classes[2] = zp_class_human_get_id("Ada Wong")
+	g_leader_classes[3] = zp_class_human_get_id("免疫者 Leader")
 }
 
 public zp_fw_gamemodes_end(game_mode_id)
