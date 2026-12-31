@@ -1,5 +1,5 @@
-# TIG CS1.6 server: HLDS + Metamod 1.21.1-am + AMXX 1.9.0 + Zombie Plague 5.0 patched + TIG overlay.
-# HLDS and AMXX are downloaded, everything else comes from vendor/.
+# TIG CS1.6 server: HLDS + Metamod-r 1.3 + AMXX 1.9.0 + Zombie Plague 5.0 patched + TIG overlay.
+# Downloaded: base images, apt packages and HLDS (Steam), all in cached layers. The rest comes from vendor/.
 
 # FastDL web root: custom content only, never configs. Clients fetch it through sv_downloadurl.
 FROM nginx:alpine AS fastdl
@@ -36,16 +36,14 @@ RUN for i in 1 2 3 4 5 6; do \
     done; \
     test -x ${HLDS_DIR}/hlds_linux && test -f ${HLDS_DIR}/cstrike/dlls/cs.so
 
-# 2. AMXX (compiler, core and modules), then Metamod and the Zombie Plague base.
+# 2. AMXX (compiler, core and modules), then Metamod-r and the Zombie Plague base.
+#    metamod_i386.so gets another name: the steam_legacy engine crashes on "_i386.so" after -dll.
+COPY --chown=steam:steam vendor/*.tar.gz vendor/*.zip /tmp/mods/
 RUN cd ${HLDS_DIR}/cstrike \
- && for a in base:1ed6898ced2c1fcf225c288b94effc19917e987b284e42911587738ee3c93699 \
-             cstrike:a2a5ef44bb366a90adf432c708ac49eb63b4b44d7b0de123e8cd52395d27b8e9; do \
-        curl -fsSL --retry 3 -o /tmp/amxx.tgz https://github.com/alliedmodders/amxmodx/releases/download/1.9.0.5303/amxmodx-1.9.0-git5303-${a%%:*}-linux.tar.gz \
-         && echo "${a#*:}  /tmp/amxx.tgz" | sha256sum -c && tar xzf /tmp/amxx.tgz && rm /tmp/amxx.tgz || exit 1; \
-    done
-COPY --chown=steam:steam vendor/*.zip /tmp/mods/
-RUN cd ${HLDS_DIR}/cstrike \
+ && for f in /tmp/mods/*.tar.gz; do tar xzf "$f" || exit 1; done \
  && for f in /tmp/mods/*.zip; do unzip -qo "$f" || exit 1; done \
+ && rm -r example_plugin sdk \
+ && mv addons/metamod/metamod_i386.so addons/metamod/metamod.so \
  && sed -i -E '/^(AMMO_PACKS|NOT_ENOUGH_AMMO)/s/ammo packs|彈藥包|弹药袋/SP/I' addons/amxmodx/data/lang/zombie_plague.txt \
  && sed -i -E 's/^WIN_HUMAN = .*/WIN_HUMAN = Survivor Win/; s/^NOTICE_NEMESIS = .*/NOTICE_NEMESIS = Nemesis Detected/' addons/amxmodx/data/lang/zombie_plague.txt \
  && sed -i 's/set_hudmessage(0, 0, 200, HUD_EVENT_X/set_hudmessage(0, 200, 0, HUD_EVENT_X/' addons/amxmodx/scripting/zp50/zp50_team_scoring.sma \

@@ -20,7 +20,7 @@ fi
 
 exec ./hlds_run \
     -game cstrike \
-    -dll addons/metamod/dlls/metamod.so \
+    -dll addons/metamod/metamod.so \
     +exec fastdl.cfg \
     +maxplayers "$MAXPLAYERS" \
     +map "$MAP" \
