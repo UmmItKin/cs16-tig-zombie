@@ -113,7 +113,8 @@ Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG c
 - [x] Dark map (`zp_lighting "b"`) and fog
 - [ ] `rtv` map vote
 - [ ] `camper-zone` countdown
-- [ ] NG mode (Nemesis and G together), CB, M and Boomber: in the notes, but the owner asked for three modes only
+- [x] NG mode: a Nemesis and a G-Monster against everybody else (how often is a guess)
+- [ ] CB, M and Boomber: the notes give some numbers, but no model and not when they appear
 
 ## From the reference video
 
