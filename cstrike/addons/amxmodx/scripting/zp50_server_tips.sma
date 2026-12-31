@@ -5,6 +5,7 @@
 	-------------------------------------
 
 	The rotating chat tips from the reference trailer, word for word.
+	Also loads the Chinese chat lines and keeps bot radio out of the chat.
 
 ================================================================================*/
 
@@ -25,7 +26,32 @@ public plugin_init()
 {
 	register_plugin("[ZP] Server Tips", "1.0", "TIG")
 
+	// Loaded after every ZP plugin, so these lines replace the ZP ones
+	register_dictionary("tig.txt")
+
+	register_message(get_user_msgid("TextMsg"), "msg_text")
+	register_message(get_user_msgid("SendAudio"), "msg_audio")
+
 	set_task(TIP_INTERVAL, "show_tip", 0, "", 0, "b")
+}
+
+// "Fire in the hole!" comes from the game itself, so YaPB cannot turn it off
+public msg_text()
+{
+	if (get_msg_arg_int(1) != print_radio)
+		return PLUGIN_CONTINUE
+
+	new sender[4]
+	get_msg_arg_string(2, sender, charsmax(sender))
+	return is_user_bot(str_to_num(sender)) ? PLUGIN_HANDLED : PLUGIN_CONTINUE
+}
+
+public msg_audio()
+{
+	// Only this one: the round start voices also have a bot as their sender
+	new audio[32]
+	get_msg_arg_string(2, audio, charsmax(audio))
+	return equal(audio, "%!MRAD_FIREINHOLE") && is_user_bot(get_msg_arg_int(1)) ? PLUGIN_HANDLED : PLUGIN_CONTINUE
 }
 
 // The client uses sv_downloadurl only once per map and server until the game is closed.

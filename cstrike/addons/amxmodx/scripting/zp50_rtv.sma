@@ -12,7 +12,6 @@
 #include <amxmodx>
 #include <amxmisc>
 #include <fakemeta>
-#include <zp50_colorchat>
 
 #define RTV_RATIO 0.6 // guess: share of the players, bots not counted
 
@@ -44,7 +43,7 @@ public cmd_rtv(id)
 
 	new missing = max(floatround(num * RTV_RATIO, floatround_ceil) - asked, 0)
 	get_user_name(id, name, charsmax(name))
-	zp_colored_print(again ? id : 0, "^x04[iGamers] %s 已經建議發起轉場投票，現還需要多 %d 名玩家的建議。", name, missing)
+	client_print_color(again ? id : 0, print_team_default, "^4[iGamers] %s 已經建議發起轉場投票，現還需要多 %d 名玩家的建議。", name, missing)
 
 	if (!missing)
 		start_vote()

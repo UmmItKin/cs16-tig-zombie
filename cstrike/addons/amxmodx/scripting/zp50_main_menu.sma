@@ -100,7 +100,6 @@ public event_round_start()
 // Welcome Message Task
 public task_welcome_msg()
 {
-	zp_colored_print(0, "==== ^x04Zombie Plague %s^x01 ====", ZP_VERSION_STR_LONG)
 	zp_colored_print(0, "%L", LANG_PLAYER, "NOTICE_INFO1")
 }
 
