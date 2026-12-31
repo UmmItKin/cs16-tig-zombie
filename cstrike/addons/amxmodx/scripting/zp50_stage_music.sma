@@ -35,10 +35,11 @@ public plugin_init() register_plugin("[ZP] Stage Music", "1.0", "TIG")
 
 public zp_fw_gamemodes_choose_post(mode, target)
 {
-	if (mode != zp_gamemodes_get_id("Nemesis Mode") && mode != zp_gamemodes_get_id("G-Monster"))
+	new bool:nemesis = mode == zp_gamemodes_get_id("Nemesis Mode")
+	if (!nemesis && mode != zp_gamemodes_get_id("G-Monster"))
 		return
 
-	set_hudmessage(255, 20, 20, -1.0, 0.17, 1, 0.0, 5.0, 1.0, 1.0, -1)
+	set_hudmessage(255, 0, nemesis ? 0 : 255, -1.0, 0.17, 1, 0.0, 5.0, 1.0, 1.0, -1)
 	show_hudmessage(0, "Resident evil !!!")
 }
 
