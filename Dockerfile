@@ -10,6 +10,7 @@ COPY cstrike/sound/ /usr/share/nginx/html/sound/
 COPY cstrike/sprites/ /usr/share/nginx/html/sprites/
 COPY cstrike/gfx/ /usr/share/nginx/html/gfx/
 COPY cstrike/maps/ /usr/share/nginx/html/maps/
+COPY cstrike/*.wad /usr/share/nginx/html/
 RUN chmod -R a+rX /usr/share/nginx/html
 
 FROM cm2network/steamcmd:steam AS server
