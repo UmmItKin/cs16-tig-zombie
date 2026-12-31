@@ -21,7 +21,8 @@ Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG c
 - [x] Reload plays a RELOADING sound (male and female voices from the old collection)
 - [x] No AP left: a claw takes HP and poisons (purple pulsing screen, purple glow, 3 HP/s for 10 s, both guesses); HP at 0 turns into a zombie. AGH999 or 501 AP cures it
 - [x] Skills (`/skill`): jump, speed, push; with all three, hits push invulnerable zombies and bosses, and body or endurance opens (+5 HP or AP every 3 s from 500 to 600). One point per level and all strengths are guesses
-- [ ] "提升槍械基本傷害 100" from the notes: unclear, not coded
+- [x] All three skills give +1% ATK ("提升槍械基本傷害 100" in the notes)
+- [x] Leaders and Supporters pay no SP for guns, ammo and ice bombs
 
 ### Male Leader: Leon
 
@@ -49,6 +50,7 @@ Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG c
 
 - [x] Disable the E key for the RPG (R fires it)
 - [x] Below 1000 HP becomes N-2
+- [x] Chance of a one-hit kill (10%, a guess)
 - [x] RPG ammo must be bought (extra item, 5 SP); 15 s reload, 550 damage at the center
 - [x] Left click is the same as right click
 - [x] Sounds for hitting a wall, hitting a player, and missing
@@ -109,10 +111,12 @@ Models and sounds come from `tig-zombie-mod-remake-oo` and the owner's old TiG c
 - [x] Green HUD with `Combo(E)` for normal humans, salmon with `Combo` for leaders
 - [x] Combo and morale lines every 5 kills (one screenshot shows 15 kills = level 4; the 5 is a guess)
 - [x] Music for N-1, N-2, G-1, G-2 and G-3
-- [x] Green `Survivor Win`
+- [x] Green `Survivor Win`, `Resident evil !!!` before a Nemesis or G round, `Nemesis Detected`
+- [x] Nightvision lights everything in view
 - [x] Dark map (`zp_lighting "b"`) and fog
 - [ ] `rtv` map vote
 - [ ] `camper-zone` countdown
+- [ ] iGamers BAC anti-cheat announcement: this server has no such anti-cheat
 - [x] NG mode: a Nemesis and a G-Monster against everybody else (how often is a guess)
 - [ ] CB, M and Boomber: the notes give some numbers, but no model and not when they appear
 

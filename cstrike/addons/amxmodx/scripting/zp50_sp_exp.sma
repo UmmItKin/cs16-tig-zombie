@@ -44,6 +44,8 @@ native tig_is_leader(id)    // same
 #define EXP_CURVE 16.25      // guess: cap = 16.25 * level^2, within 2% of trailer levels 44, 51, 148
 #define UPGRADE_COST 1       // guess
 #define UPGRADE_ATK 1        // guess: +1% ATK per upgrade
+#define SKILLS_BASE 7        // zp50_skills: jump, speed and push
+#define SKILLS_ATK 1         // owner: knowing all three gives +1% ATK
 #define POTION_RP 80         // mall screenshot
 #define START_RP 205         // TiG notes
 #define POTION_HP 100        // guess: extra HP in every human life
@@ -198,6 +200,8 @@ bool:is_vip(id)
 	return (get_user_flags(id) & read_flags(flag)) != 0
 }
 
+atk_percent(id) return 100 + g_atk[id] * UPGRADE_ATK + ((g_skills[id] & SKILLS_BASE) == SKILLS_BASE ? SKILLS_ATK : 0)
+
 // Humans attacking zombies only
 bool:is_human_hits_zombie(attacker, victim)
 {
@@ -211,7 +215,7 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 
 	g_victim_hp = get_user_health(victim)
 
-	SetHamParamFloat(4, damage * (100.0 + float(g_atk[attacker] * UPGRADE_ATK)) / 100.0)
+	SetHamParamFloat(4, damage * float(atk_percent(attacker)) / 100.0)
 	return HAM_HANDLED
 }
 
@@ -392,7 +396,7 @@ show_status(id)
 
 	new atk[16] = "無限"
 	if (!tig_atk_infinite(id))
-		formatex(atk, charsmax(atk), "%d%%", 100 + g_atk[id] * UPGRADE_ATK)
+		formatex(atk, charsmax(atk), "%d%%", atk_percent(id))
 
 	// Trailer leader: salmon, "Combo". Normal human in an old screenshot: green, "Combo(E)"
 	new bool:leader = bool:tig_is_leader(id)

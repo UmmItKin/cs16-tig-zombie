@@ -5,7 +5,8 @@
 	------------------------------
 
 	Every N and G stage has its own music, from the old TiG collection. The other
-	modes use zp50_ambience_sounds.
+	modes use zp50_ambience_sounds. Rounds that become Nemesis or G first show
+	"Resident evil !!!" (TiG notes).
 
 ================================================================================*/
 
@@ -31,6 +32,15 @@ public plugin_precache()
 }
 
 public plugin_init() register_plugin("[ZP] Stage Music", "1.0", "TIG")
+
+public zp_fw_gamemodes_choose_post(mode, target)
+{
+	if (mode != zp_gamemodes_get_id("Nemesis Mode") && mode != zp_gamemodes_get_id("G-Monster"))
+		return
+
+	set_hudmessage(255, 20, 20, -1.0, 0.17, 1, 0.0, 5.0, 1.0, 1.0, -1)
+	show_hudmessage(0, "Resident evil !!!")
+}
 
 // Fired by zp50_zombie_stages
 public tig_fw_zombie_stage(id, stage)

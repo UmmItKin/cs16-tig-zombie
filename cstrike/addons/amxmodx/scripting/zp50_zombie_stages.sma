@@ -8,7 +8,7 @@
 	- Below 1000 HP N-1 becomes N-2, G-1 becomes G-2 and G-2 becomes G-3.
 	- Trailer: each new G stage starts with full HP again and glows magenta for a few
 	  seconds, during which it takes no damage. A lethal hit on G-1 or G-2 also evolves it.
-	- N-2 and G-1: a chance to one-shot a human. The trailer shows the strike being
+	- N-1, N-2 and G-1: a chance to one-shot a human. The trailer shows the strike being
 	  blocked; that AP blocks it, and is used up by it, is a guess.
 	- G-2: AP damage x3. A human with no AP left is infected on the next hit.
 	- G-3: HP damage x3, and the hit drains AP at the same time.
@@ -207,8 +207,8 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 
 	new stage = g_stage[attacker]
 
-	// N-2 and G-1: chance to one-shot a human
-	if (stage == (nemesis ? 2 : 1) && random_num(1, 100) <= ONESHOT_CHANCE)
+	// N-1, N-2 and G-1: chance to one-shot a human
+	if ((nemesis || stage == 1) && random_num(1, 100) <= ONESHOT_CHANCE)
 	{
 		if (get_user_armor(victim) > 0)
 		{

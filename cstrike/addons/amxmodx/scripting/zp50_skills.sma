@@ -6,8 +6,8 @@
 
 	say /skill. The skills are from the TiG notes:
 	- Jump higher, run faster, push zombies back harder.
-	- With all three: hits push invulnerable zombies and bosses too, and one of
-	  body or endurance can be learned.
+	- With all three: +1% ATK (zp50_sp_exp), hits push invulnerable zombies and
+	  bosses too, and one of body or endurance can be learned.
 	- Body: at 500 HP or more, +5 HP every 3 seconds up to 600, and the HP item gives
 	  200 (zp50_item_healthkit). Endurance: the same with AP.
 	One point per level, the jump, speed and push strength, and body or endurance
