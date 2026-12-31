@@ -4,10 +4,11 @@
 	-*- [ZP] Random Human Classes -*-
 	--------------------------------
 
-	Every round, whatever the mode, random humans are drawn as Leon, Claire and
-	Ada (README.md), and one as the trailer's Immune Leader. They keep the class
-	until they are infected or respawn. Everybody else gets a random normal class
-	on every spawn. There is no class menu.
+	Until the zombies appear everybody is a Classic Human who may only pick a
+	pistol. Then every human left is drawn: one each as Leon, Claire, Ada
+	(README.md) and the trailer's Immune Leader, the others half of each normal class,
+	and the primary weapon menu opens. Whoever becomes human later gets a random
+	normal class. There is no class menu.
 
 	This must not register a game mode: ZP pauses game mode plugins outside
 	their own rounds.
@@ -21,7 +22,8 @@
 
 new g_leader_classes[4]
 new g_normal_classes[2]
-new bool:g_drawn, bool:g_making_leader
+new bool:g_drawing
+new cvar_primary, cvar_secondary
 
 public plugin_init()
 {
@@ -31,6 +33,9 @@ public plugin_init()
 // Classes are registered in plugin_precache of the class plugins, so look them up here
 public plugin_cfg()
 {
+	cvar_primary = get_cvar_pointer("zp_buy_custom_primary")
+	cvar_secondary = get_cvar_pointer("zp_buy_custom_secondary")
+
 	g_leader_classes[0] = zp_class_human_get_id("RPD Leon Kennedy")
 	g_leader_classes[1] = zp_class_human_get_id("Claire Redfield")
 	g_leader_classes[2] = zp_class_human_get_id("Ada Wong")
@@ -42,38 +47,38 @@ public plugin_cfg()
 // Every spawn and antidote. ZP applies the next class right after this forward.
 public zp_fw_core_cure(id, attacker)
 {
-	if (!g_making_leader)
-		zp_class_human_set_next(id, g_normal_classes[random(sizeof g_normal_classes)])
+	if (!g_drawing)
+		zp_class_human_set_next(id, zp_gamemodes_get_current() == ZP_NO_GAME_MODE ? g_normal_classes[0] : g_normal_classes[random(sizeof g_normal_classes)])
 }
 
-public zp_fw_gamemodes_end(game_mode_id)
-{
-	g_drawn = false
-}
+public zp_fw_gamemodes_end(game_mode_id) set_pcvar_num(cvar_primary, 0)
 
-// ZP chooses again when somebody dies or leaves during the countdown, so draw only once
-public zp_fw_gamemodes_choose_post(game_mode_id, target_player)
+// Must load after the game modes: their zombies exist now
+public zp_fw_gamemodes_start(game_mode_id)
 {
-	if (g_drawn)
-		return
+	// ZP opens its weapon menus 0.1 s after each cure. Leave the pistol alone this time.
+	set_pcvar_num(cvar_primary, 1)
+	set_pcvar_num(cvar_secondary, 0)
+	set_task(0.3, "pistols_on")
 
-	new players[32], num
+	new players[32], num, humans
 	get_players(players, num, "a")
-
-	for (new i = 0; i < sizeof g_leader_classes && num > 0; i++)
+	for (new i = 0; i < num; i++)
 	{
-		new pick = random(num)
-		make_leader(players[pick], g_leader_classes[i])
-		players[pick] = players[--num]
-		g_drawn = true
+		if (!zp_core_is_zombie(players[i]))
+			players[humans++] = players[i]
 	}
+
+	// Curing a human re-applies the class without a respawn
+	g_drawing = true
+	for (new i = 0; humans > 0; i++)
+	{
+		new pick = random(humans), id = players[pick]
+		players[pick] = players[--humans]
+		zp_class_human_set_next(id, i < sizeof g_leader_classes ? g_leader_classes[i] : g_normal_classes[i % sizeof g_normal_classes])
+		zp_core_force_cure(id)
+	}
+	g_drawing = false
 }
 
-// Curing a human re-applies the class without a respawn
-make_leader(id, classid)
-{
-	g_making_leader = true
-	zp_class_human_set_next(id, classid)
-	zp_core_force_cure(id)
-	g_making_leader = false
-}
+public pistols_on() set_pcvar_num(cvar_secondary, 1)

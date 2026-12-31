@@ -4,8 +4,8 @@
 	-*- [ZP] Game Mode: G-Monster -*-
 	--------------------------------
 
-	RE2 line: one random human who is not a leader becomes the G-Virus Monster,
-	everybody else stays human. Stage rules are in zp50_zombie_stages.
+	RE2 line: one random human becomes the G-Virus Monster, everybody else stays
+	human. Stage rules are in zp50_zombie_stages.
 
 	ZP pauses this plugin outside its own rounds, so everything is set up in
 	plugin_precache, like the stock modes.
@@ -16,7 +16,6 @@
 #include <cs_teams_api>
 #include <zp50_core>
 #include <zp50_gamemodes>
-#include <zp50_class_human>
 #include <zp50_deathmatch>
 
 native tig_gmonster_make(id, players) // zp50_gvirus_monster
@@ -67,9 +66,10 @@ public zp_fw_gamemodes_start(game_mode_id)
 	new players[32], num
 	get_players(players, num, "a")
 
-	new monster = is_user_alive(g_target) ? g_target : pick_monster(players, num)
-	if (!monster)
+	if (!num)
 		return
+
+	new monster = is_user_alive(g_target) ? g_target : players[random(num)]
 
 	tig_gmonster_make(monster, num)
 
@@ -81,22 +81,4 @@ public zp_fw_gamemodes_start(game_mode_id)
 
 	set_hudmessage(255, 0, 255, -1.0, 0.18, 1, 0.0, 5.0, 1.0, 1.0, -1)
 	ShowSyncHudMsg(0, g_hud_sync, "G-virus Monster Detected")
-}
-
-// Random player who is not a leader. Falls back to a leader when there is nobody else.
-pick_monster(const players[], num)
-{
-	new candidates[32], count, name[32]
-
-	for (new i = 0; i < num; i++)
-	{
-		zp_class_human_get_real_name(zp_class_human_get_current(players[i]), name, charsmax(name))
-		if (!equal(name, "RPD Leon Kennedy") && !equal(name, "Claire Redfield") && !equal(name, "Ada Wong") && !equal(name, "免疫者 Leader"))
-			candidates[count++] = players[i]
-	}
-
-	if (count)
-		return candidates[random(count)]
-
-	return num ? players[random(num)] : 0
 }

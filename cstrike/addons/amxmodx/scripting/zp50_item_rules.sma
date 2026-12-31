@@ -6,6 +6,7 @@
 
 	TiG notes:
 	- One flare per player and round.
+	- No guns before the zombies appear (the owner).
 	- The first zombies start with a free infection bomb.
 	- Leaders and Supporters pay nothing for guns, ammo and ice bombs. The Dockerfile
 	  makes ZP's cost checks ask tig_buys_free.
@@ -72,6 +73,13 @@ public client_putinserver(id) g_flare_bought[id] = false
 
 public zp_fw_items_select_pre(id, itemid, ignorecost)
 {
+	// The first one is the Ice Bomb, the rest are guns
+	for (new i = 1; i < sizeof g_free && zp_gamemodes_get_current() == ZP_NO_GAME_MODE; i++)
+	{
+		if (itemid == g_free[i])
+			return ZP_ITEM_NOT_AVAILABLE
+	}
+
 	return itemid == g_flare && g_flare_bought[id] ? ZP_ITEM_NOT_AVAILABLE : ZP_ITEM_AVAILABLE
 }
 

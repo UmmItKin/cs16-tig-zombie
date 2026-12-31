@@ -20,6 +20,7 @@
 #include <zp50_class_zombie>
 #include <zp50_class_nemesis>
 #include <zp50_class_survivor>
+#include <zp50_gamemodes>
 
 #define DRC_CMD_BANNER 9 // hltv.h
 
@@ -50,6 +51,10 @@ public plugin_init()
 
 public show_banners()
 {
+	// Nobody has a class before the zombies appear
+	if (zp_gamemodes_get_current() == ZP_NO_GAME_MODE)
+		return
+
 	new players[32], num
 	get_players(players, num, "ac") // no bots
 
@@ -108,6 +113,6 @@ show_banner(viewer)
 	else
 		zp_class_human_get_name(zp_class_human_get_current(id), name, charsmax(name))
 
-	set_dhudmessage(255, 0, 0, -1.0, id == viewer ? 0.05 : 0.12, 0, 0.0, 1.0, 0.0, 0.0)
+	set_dhudmessage(255, 0, stage && !zp_class_nemesis_get(id) ? 255 : 0, -1.0, id == viewer ? 0.05 : 0.12, 0, 0.0, 1.0, 0.0, 0.0)
 	show_dhudmessage(viewer, "%s", name)
 }

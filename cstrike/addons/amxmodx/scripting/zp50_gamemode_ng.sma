@@ -5,8 +5,7 @@
 	-------------------------
 
 	TiG notes: two random players become the Nemesis and the G-Virus Monster,
-	everybody else stays human. Leaders are not picked. Stage rules are in
-	zp50_zombie_stages.
+	everybody else stays human. Stage rules are in zp50_zombie_stages.
 
 	ZP pauses this plugin outside its own rounds, so everything is set up in
 	plugin_precache, like the stock modes.
@@ -20,7 +19,6 @@
 #include <zp50_class_nemesis>
 #include <zp50_deathmatch>
 
-native tig_is_leader(id)              // zp50_leader_weapons
 native tig_gmonster_make(id, players) // zp50_gvirus_monster
 
 #define MIN_PLAYERS 3              // two bosses and somebody to fight
@@ -64,17 +62,10 @@ public zp_fw_gamemodes_start(game_mode_id)
 	ShowSyncHudMsg(0, g_hud_sync, "NG Detected")
 }
 
-// Takes a random player out of the list. A leader only when nobody else is left.
+// Takes a random player out of the list
 take_player(players[], &num)
 {
-	new candidates[32], count
-	for (new i = 0; i < num; i++)
-	{
-		if (!tig_is_leader(players[i]))
-			candidates[count++] = i
-	}
-
-	new pick = count ? candidates[random(count)] : random(num), id = players[pick]
+	new pick = random(num), id = players[pick]
 	players[pick] = players[--num]
 	return id
 }
