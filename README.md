@@ -152,7 +152,9 @@ AP 可以擋住一擊必殺，但擋一次就會清零。
 ├── docker-compose.yml
 ├── docker-entrypoint.sh
 ├── TODO.md                   # 完整功能清單和進度
-└── cstrike/
+├── vendor/                   # Metamod、ZP、YaPB 的原版壓縮檔，建置時用
+├── local/                    # 自己的參考資料，不進 git
+└── cstrike/                  # 只放 TIG 自己的檔案
     ├── addons/amxmodx/
     │   ├── configs/          # 數值、價錢和插件清單
     │   └── scripting/        # .sma 原始碼

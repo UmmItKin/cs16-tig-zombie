@@ -1,24 +1,7 @@
 .git
 .gitignore
 *.md
+local
 Dockerfile
 docker-compose.yml
 .dockerignore
-# Local stock installs: the image takes these from the archives instead.
-cstrike/liblist.gam
-cstrike/sdk
-cstrike/example_plugin
-cstrike/addons/metamod
-cstrike/addons/amxmodx/data
-cstrike/addons/amxmodx/dlls
-cstrike/addons/amxmodx/logs
-cstrike/addons/amxmodx/modules
-cstrike/addons/amxmodx/plugins
-cstrike/addons/amxmodx/configs/*
-!cstrike/addons/amxmodx/configs/*zp50*.ini
-!cstrike/addons/amxmodx/configs/zombieplague.*
-!cstrike/addons/amxmodx/configs/zp_extraitems.ini
-cstrike/addons/amxmodx/scripting/amxxpc*
-cstrike/addons/amxmodx/scripting/compile.sh
-cstrike/addons/amxmodx/scripting/include/*
-!cstrike/addons/amxmodx/scripting/include/screenfade_util.inc

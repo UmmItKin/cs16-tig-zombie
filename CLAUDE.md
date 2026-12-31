@@ -12,11 +12,11 @@ Status: planning / partial. Most gameplay is unwritten — `TODO.md` is the sour
 
 This repo does **not** contain a full HLDS/AMXX/ZP install. It holds **only the TIG-specific customizations** meant to drop on top of an existing install:
 
-- 6 custom `.sma` plugins + 1 shared `.inc` (everything else in `plugins-zp50_ammopacks.ini` comes from the stock ZP 5.0 patched install).
+- Custom `.sma` plugins + 1 shared `.inc`, all of them loaded (everything else in `plugins-zp50_ammopacks.ini` comes from the stock ZP 5.0 patched install).
 - Custom player/zombie models and sounds under `cstrike/models/` and `cstrike/sound/`.
 - Tuned config in `cstrike/addons/amxmodx/configs/` (notably `zombieplague.cfg` / `.ini`).
 
-`.gitignore` excludes stock AMXX/ZP binaries, stock configs, and HLDS runtime files. When adding files, confirm they're TIG-specific, not stock — stock files belong in the base install, not here.
+The `Dockerfile` downloads stock AMXX (pinned by hash) and unpacks Metamod, ZP and YaPB from `vendor/`. Never unpack them into `cstrike/`: it holds TIG files only, and `.gitignore` no longer hides stock ones. Personal reference material goes in `local/` (gitignored).
 
 ## Build / run
 

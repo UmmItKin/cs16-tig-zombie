@@ -1,9 +1,9 @@
 # TIG CS1.6 server: HLDS + Metamod 1.21.1-am + AMXX 1.9.0 + Zombie Plague 5.0 patched + TIG overlay.
-# Everything except HLDS itself comes from the archives in the repo root.
+# HLDS and AMXX are downloaded, everything else comes from vendor/.
 
 # FastDL web root: custom content only, never configs. Clients fetch it through sv_downloadurl.
 FROM nginx:alpine AS fastdl
-COPY zp_resources.zip /tmp/
+COPY vendor/zp_resources.zip /tmp/
 RUN cd /usr/share/nginx/html && rm -f *.html && unzip -qo /tmp/zp_resources.zip && rm /tmp/zp_resources.zip
 COPY cstrike/models/ /usr/share/nginx/html/models/
 COPY cstrike/sound/ /usr/share/nginx/html/sound/
@@ -35,10 +35,15 @@ RUN for i in 1 2 3 4 5 6; do \
     done; \
     test -x ${HLDS_DIR}/hlds_linux && test -f ${HLDS_DIR}/cstrike/dlls/cs.so
 
-# 2. Metamod, AMXX and Zombie Plague base.
-COPY --chown=steam:steam metamod-1.21.1-am.zip amxmodx-1.9.0-*-linux.tar.gz zp_plugin_50_patched.zip zp_resources.zip /tmp/mods/
+# 2. AMXX (compiler, core and modules), then Metamod and the Zombie Plague base.
 RUN cd ${HLDS_DIR}/cstrike \
- && for f in /tmp/mods/*-base-linux.tar.gz /tmp/mods/*-cstrike-linux.tar.gz; do tar xzf "$f" || exit 1; done \
+ && for a in base:86574aa7dc38ddf5392cbf8e496749048c483ac0daba01fa8f0d1fba9f84e792 \
+             cstrike:1f3e6de6f83f3c779a7befbd7940329b6bb6227241392588b58baf09a215257d; do \
+        curl -fsSL --retry 3 -o /tmp/amxx.tgz https://www.amxmodx.org/amxxdrop/1.9/amxmodx-1.9.0-dev-git5215-${a%%:*}-linux.tar.gz \
+         && echo "${a#*:}  /tmp/amxx.tgz" | sha256sum -c && tar xzf /tmp/amxx.tgz && rm /tmp/amxx.tgz || exit 1; \
+    done
+COPY --chown=steam:steam vendor/*.zip /tmp/mods/
+RUN cd ${HLDS_DIR}/cstrike \
  && for f in /tmp/mods/*.zip; do unzip -qo "$f" || exit 1; done \
  && sed -i -E '/^(AMMO_PACKS|NOT_ENOUGH_AMMO)/s/ammo packs|彈藥包|弹药袋/SP/I' addons/amxmodx/data/lang/zombie_plague.txt \
  && sed -i -E 's/^WIN_HUMAN = .*/WIN_HUMAN = Survivor Win/; s/^NOTICE_NEMESIS = .*/NOTICE_NEMESIS = Nemesis Detected/' addons/amxmodx/data/lang/zombie_plague.txt \
@@ -48,7 +53,7 @@ RUN cd ${HLDS_DIR}/cstrike \
  && [ "$(cat addons/amxmodx/scripting/zp50/zp50_items_ammopacks.sma addons/amxmodx/scripting/zp50/zp50_buy_zones.sma | grep -c 'tig_buys_free')" = 7 ] \
  && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > addons/metamod/plugins.ini
 
-# 3. TIG files win over stock ones (.dockerignore keeps local stock files out).
+# 3. TIG files win over stock ones.
 COPY --chown=steam:steam cstrike/ ${HLDS_DIR}/cstrike/
 
 # 4. Compile every plugin in the load list; a TIG .sma overrides the ZP one of the same name.
@@ -62,7 +67,7 @@ RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
 
 # 5. YaPB bots: 10 of them, no chat, voice chatter or radio. ZP removes the map objectives, so ignore those too.
 #    ADD keeps the archive's owner, hence the chown. The archive has train as an empty file, but YaPB saves into it.
-ADD yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
+ADD vendor/yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
 USER root
 RUN cd ${HLDS_DIR}/cstrike/addons \
  && rm yapb/data/train && mkdir yapb/data/train \
