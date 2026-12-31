@@ -53,19 +53,7 @@ RUN cd ${HLDS_DIR}/cstrike \
  && [ "$(cat addons/amxmodx/scripting/zp50/zp50_items_ammopacks.sma addons/amxmodx/scripting/zp50/zp50_buy_zones.sma | grep -c 'tig_buys_free')" = 7 ] \
  && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > addons/metamod/plugins.ini
 
-# 3. TIG files win over stock ones.
-COPY --chown=steam:steam cstrike/ ${HLDS_DIR}/cstrike/
-
-# 4. Compile every plugin in the load list; a TIG .sma overrides the ZP one of the same name.
-RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
- && chmod +x amxxpc \
- && for p in $(sed -nE 's/^([A-Za-z0-9_]+)\.amxx.*/\1/p' ../configs/plugins-zp50_ammopacks.ini); do \
-        src=$p.sma; [ -f "$src" ] || src=zp50/$p.sma; \
-        ./amxxpc "$src" -iinclude -o../plugins/$p.amxx > /tmp/amxxpc.log 2>&1; \
-        [ -f ../plugins/$p.amxx ] || { echo "FAILED: $src"; cat /tmp/amxxpc.log; exit 1; }; \
-    done
-
-# 5. YaPB bots: 10 of them, no chat, voice chatter or radio. ZP removes the map objectives, so ignore those too.
+# 3. YaPB bots: 10 of them, no chat, voice chatter or radio. ZP removes the map objectives, so ignore those too.
 #    ADD keeps the archive's owner, hence the chown. The archive has train as an empty file, but YaPB saves into it.
 ADD vendor/yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
 USER root
@@ -78,6 +66,18 @@ RUN cd ${HLDS_DIR}/cstrike/addons \
  && sed -i -E 's/^(yb_quota) .*/\1 "10"/; s/^(yb_radio_mode|yb_chat) .*/\1 "0"/; s/^(yb_ignore_objectives) .*/\1 "1"/' yapb/conf/yapb.cfg \
  && [ "$(grep -cE '^yb_(quota "10"|radio_mode "0"|chat "0"|ignore_objectives "1")' yapb/conf/yapb.cfg)" = 4 ]
 USER steam
+
+# 4. TIG files go on last, so they win over every stock one.
+COPY --chown=steam:steam cstrike/ ${HLDS_DIR}/cstrike/
+
+# 5. Compile every plugin in the load list; a TIG .sma overrides the ZP one of the same name.
+RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
+ && chmod +x amxxpc \
+ && for p in $(sed -nE 's/^([A-Za-z0-9_]+)\.amxx.*/\1/p' ../configs/plugins-zp50_ammopacks.ini); do \
+        src=$p.sma; [ -f "$src" ] || src=zp50/$p.sma; \
+        ./amxxpc "$src" -iinclude -o../plugins/$p.amxx > /tmp/amxxpc.log 2>&1; \
+        [ -f ../plugins/$p.amxx ] || { echo "FAILED: $src"; cat /tmp/amxxpc.log; exit 1; }; \
+    done
 
 # HLDS wants a TTY for its console: use `docker run -it` or compose `tty: true`.
 COPY --chown=steam:steam docker-entrypoint.sh ${HLDS_DIR}/docker-entrypoint.sh
