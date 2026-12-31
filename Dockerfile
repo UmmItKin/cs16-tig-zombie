@@ -45,15 +45,17 @@ RUN cd ${HLDS_DIR}/cstrike \
 COPY --chown=steam:steam cstrike/ ${HLDS_DIR}/cstrike/
 
 # 4. Compile every plugin in the load list; a TIG .sma overrides the ZP one of the same name.
+#    Human classes are random, so the main menu entry for them is greyed out.
 RUN cd ${HLDS_DIR}/cstrike/addons/amxmodx/scripting \
  && chmod +x amxxpc \
+ && sed -i 's/zp_class_human_get_count() > 1/false/' zp50/zp50_main_menu.sma \
  && for p in $(sed -nE 's/^([A-Za-z0-9_]+)\.amxx.*/\1/p' ../configs/plugins-zp50_ammopacks.ini); do \
         src=$p.sma; [ -f "$src" ] || src=zp50/$p.sma; \
         ./amxxpc "$src" -iinclude -o../plugins/$p.amxx > /tmp/amxxpc.log 2>&1; \
         [ -f ../plugins/$p.amxx ] || { echo "FAILED: $src"; cat /tmp/amxxpc.log; exit 1; }; \
     done
 
-# 5. YaPB bots: 10 of them, no voice chatter or radio. ZP removes the map objectives, so ignore those too.
+# 5. YaPB bots: 10 of them, no chat, voice chatter or radio. ZP removes the map objectives, so ignore those too.
 #    ADD keeps the archive's owner, hence the chown.
 ADD yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
 USER root
@@ -62,8 +64,8 @@ RUN cd ${HLDS_DIR}/cstrike/addons \
  && install -d -o steam -g steam /vault \
  && ln -s /vault amxmodx/data/vault \
  && echo 'linux addons/yapb/bin/yapb.so' >> metamod/plugins.ini \
- && sed -i -E 's/^(yb_quota) .*/\1 "10"/; s/^(yb_radio_mode) .*/\1 "0"/; s/^(yb_ignore_objectives) .*/\1 "1"/' yapb/conf/yapb.cfg \
- && [ "$(grep -cE '^yb_(quota "10"|radio_mode "0"|ignore_objectives "1")' yapb/conf/yapb.cfg)" = 3 ]
+ && sed -i -E 's/^(yb_quota) .*/\1 "10"/; s/^(yb_radio_mode|yb_chat) .*/\1 "0"/; s/^(yb_ignore_objectives) .*/\1 "1"/' yapb/conf/yapb.cfg \
+ && [ "$(grep -cE '^yb_(quota "10"|radio_mode "0"|chat "0"|ignore_objectives "1")' yapb/conf/yapb.cfg)" = 4 ]
 USER steam
 
 # HLDS wants a TTY for its console: use `docker run -it` or compose `tty: true`.
