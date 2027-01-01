@@ -101,7 +101,7 @@ StagesPre ==
       block == [hit EXCEPT !.blocked = TRUE]
   IN IF hit.who \in {"Z", "RPG"} \/ mode = "none" \/ side # "human" THEN pass(hit.dmg)
      ELSE
-       \/ /\ Nemesis \/ hit.who = "G1"                       \* the strike came up
+       \/ /\ hit.who \in {"N2", "G1"} \/ (hit.who = "N1" /\ Broken = "N-1 strikes") \* the strike came up
           /\ IF hit.who = "G1" /\ ap > 0 /\ Broken # "G-1 strike ignores AP"
                THEN ap' = 0 /\ Next_(block) /\ UNCHANGED <<side, hp, poison, from, fate, round, claw, pierced>>
                ELSE Pierce(Strike, hit.who = "N2")
@@ -288,8 +288,8 @@ After(who) == hit.at = "done" /\ hit.who = who /\ before.mode # "none"
 LostHP == side = "dead" \/ hp < before.hp
 Untouched == side = "human" /\ hp = before.hp
 
-\* N-1 takes HP only, whatever the AP. It never infects or poisons.
-N1Rule == After("N1") => side # "zombie" /\ LostHP /\ (side = "human" => ap = before.ap /\ poison = before.poison)
+\* N-1 takes HP only, whatever the AP. It never infects or poisons, and never kills at once: a claw does 1 or 2.
+N1Rule == After("N1") => side # "zombie" /\ LostHP /\ (before.hp > 2 => side = "human") /\ (side = "human" => ap = before.ap /\ poison = before.poison)
 \* N-2 takes as much AP as HP. It never infects or poisons.
 N2Rule == After("N2") => side # "zombie" /\ LostHP
             /\ (side = "human" => ap = Max(before.ap - (before.hp - hp), 0) /\ poison = before.poison)

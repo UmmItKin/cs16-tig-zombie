@@ -27,7 +27,7 @@ Exit 0 means everything is as this file says, including the known findings below
 
 ## Does my change touch this?
 
-Sync commit: `28ca9ed`
+Sync commit: `4a9b22e`
 
 At that commit the model described the code. `check` prints a `READ` line for every covered file that changed since, also uncommitted. It fails when the load order differs or a TIG plugin with an unknown damage hook appears.
 
@@ -46,7 +46,7 @@ At that commit the model described the code. `check` prints a `READ` line for ev
 
 | Rule | In plain words | Written in |
 |---|---|---|
-| `N1Rule` | N-1 takes HP only, whatever the AP. It never infects or poisons. | `TODO.md` N-1, line on 中毒 |
+| `N1Rule` | N-1 takes HP only, whatever the AP. It never infects or poisons, and has no deadly strike. | `TODO.md` N-1, line on 中毒 |
 | `N2Rule` | N-2 takes as much AP as HP. It never infects or poisons. | `TODO.md` N-2 |
 | `G1Rule` | AP protects against G-1, the deadly strike included, and is used up by it. | `TODO.md` G-1 |
 | `G2Rule` | G-2 takes AP only. Without AP the human turns at once, except the last human. | `TODO.md` G-2, `zp50_zombie_stages.sma` |

@@ -25,6 +25,7 @@ JAR_URL = "https://github.com/tlaplus/tlaplus/releases/download/v1.7.4/tla2tools
 BREAKS = [
     ("pierce keeps infection on", "G3Rule"), ("infection stays off", "SwitchRestored"),
     ("infection comes back after the round", "SwitchRestored"), ("AP is not given back", "N1Rule"),
+    ("N-1 strikes", "N1Rule"),
     ("N-2 takes no AP", "N2Rule"), ("Nemesis poisons", "N2Rule"), ("G-1 strike ignores AP", "G1Rule"),
     ("G-2 never infects", "G2Rule"), ("G-2 turns the last human", "G2Rule"),
     ("poison keeps its victim", "NothingLeftOver"), ("claws work outside the round", "NoClawOutsideRound")]

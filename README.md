@@ -59,7 +59,7 @@ docker compose up -d
 |---|---|
 | `M` | 主選單 |
 | `N` | 夜視 |
-| `R` / `G` | N 王射火箭 / 加速 |
+| `E` / `G` | N 王射火箭 / 加速 |
 | `/shop` | 商城 |
 | `/skill` | 技能 |
 | `/upgrade` | 用 1 SP 買 ATK +1% |
