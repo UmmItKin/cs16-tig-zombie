@@ -53,6 +53,8 @@ RUN cd ${HLDS_DIR}/cstrike \
  && sed -i -e 's/zp_class_nemesis_get(ID_NIGHTVISION)/(& || tig_zombie_stage_get(ID_NIGHTVISION))/' -e 's/get_pcvar_num(cvar_nvision_nemesis_color_B)/(zp_class_nemesis_get(ID_NIGHTVISION) ? & : 150)/' \
         -e 's/^#include <zp50_core>/&\nnative tig_zombie_stage_get(id)/' addons/amxmodx/scripting/zp50/zp50_nightvision.sma \
  && [ "$(grep -cE 'tig_zombie_stage_get|\? .* : 150' addons/amxmodx/scripting/zp50/zp50_nightvision.sma)" = 3 ] \
+ && sed -i 's/^\tif (get_pcvar_num(cvar_buy_custom_primary))/\tflag_unset(g_CanBuyPrimary, id)\n&/' addons/amxmodx/scripting/zp50/zp50_buy_menus.sma \
+ && [ "$(grep -c 'flag_unset(g_CanBuyPrimary, id)' addons/amxmodx/scripting/zp50/zp50_buy_menus.sma)" = 3 ] \
  && sed -i -E '/^amx_(scrollmsg|imessage) /d' addons/amxmodx/configs/amxx.cfg \
  && sed -i 's/^hostname .*/hostname "[TiGservers.com] CS1.6 #11 喪屍場"/' server.cfg \
  && grep -q '^hostname "\[TiG' server.cfg && ! grep -qE '^amx_(scrollmsg|imessage)' addons/amxmodx/configs/amxx.cfg \
