@@ -5,7 +5,8 @@
 	--------------------------------
 
 	Until the zombies appear everybody is a Classic Human with only a pistol: long
-	guns of the last round are gone and those on the floor cannot be taken. Then every human left is drawn: one each as Leon, Claire, Ada
+	guns of the last round are gone, those on the floor cannot be taken, and bots do
+	not fight. Then every human left is drawn: one each as Leon, Claire, Ada
 	(README.md) and the trailer's Immune Leader, the others half of each normal class,
 	and the primary weapon menu opens for the Classic Humans. Whoever becomes human later gets a random
 	normal class. There is no class menu.
@@ -59,7 +60,10 @@ public zp_fw_core_cure(id, attacker)
 	new bool:waiting = zp_gamemodes_get_current() == ZP_NO_GAME_MODE
 	zp_class_human_set_next(id, g_normal_classes[waiting ? 0 : random(sizeof g_normal_classes)])
 	if (waiting)
+	{
 		strip_long_guns(id)
+		set_cvar_num("yb_ignore_enemies", 1)
+	}
 }
 
 strip_long_guns(id)
@@ -84,6 +88,8 @@ public zp_fw_gamemodes_end(game_mode_id) set_pcvar_num(cvar_primary, 0)
 // Must load after the game modes: their zombies exist now
 public zp_fw_gamemodes_start(game_mode_id)
 {
+	set_cvar_num("yb_ignore_enemies", 0)
+
 	// ZP opens its weapon menus 0.1 s after each cure. Leave the pistol alone this time.
 	set_pcvar_num(cvar_primary, 1)
 	set_pcvar_num(cvar_secondary, 0)
