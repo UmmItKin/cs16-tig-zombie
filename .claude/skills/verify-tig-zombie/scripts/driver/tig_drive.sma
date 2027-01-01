@@ -17,6 +17,8 @@ native tig_nemesis_ap(id)
 native tig_level_get(id)
 native tig_skills_get(id)
 
+const LONG_GUNS = (1<<CSW_SCOUT)|(1<<CSW_XM1014)|(1<<CSW_MAC10)|(1<<CSW_AUG)|(1<<CSW_UMP45)|(1<<CSW_SG550)|(1<<CSW_GALIL)|(1<<CSW_FAMAS)|(1<<CSW_AWP)|(1<<CSW_MP5NAVY)|(1<<CSW_M249)|(1<<CSW_M3)|(1<<CSW_M4A1)|(1<<CSW_TMP)|(1<<CSW_G3SG1)|(1<<CSW_SG552)|(1<<CSW_AK47)|(1<<CSW_P90)
+
 public plugin_init()
 {
 	register_plugin("TIG verification driver", "1.0", "TIG")
@@ -41,7 +43,7 @@ public cmd_state()
 
 print_player(id)
 {
-	new name[32], class[32] = "-", weapon[24] = "-", clip, ammo, at[3]
+	new name[32], class[32] = "-", weapon[24] = "-", long_gun[24] = "-", clip, ammo, at[3]
 	new bool:alive = bool:is_user_alive(id), bool:zombie = bool:zp_core_is_zombie(id), bool:nemesis = bool:zp_class_nemesis_get(id)
 	get_user_name(id, name, charsmax(name))
 	get_user_origin(id, at)
@@ -54,9 +56,13 @@ print_player(id)
 	if (alive && get_user_weapon(id, clip, ammo))
 		get_weaponname(get_user_weapon(id, clip, ammo), weapon, charsmax(weapon))
 
-	server_print("#%d %s | alive=%d zombie=%d class=%s stage=%d hp=%d ap=%d sp=%d level=%d skills=%d weapon=%s at=%d,%d,%d admin=%d", id, name, alive, zombie, class,
+	for (new i = 1; alive && i <= CSW_P90; i++)
+		if (LONG_GUNS & (1 << i) && user_has_weapon(id, i))
+			get_weaponname(i, long_gun, charsmax(long_gun))
+
+	server_print("#%d %s | alive=%d zombie=%d class=%s stage=%d hp=%d ap=%d sp=%d level=%d skills=%d weapon=%s long=%s at=%d,%d,%d admin=%d", id, name, alive, zombie, class,
 		alive && zombie ? tig_zombie_stage_get(id) : 0, get_user_health(id), nemesis ? tig_nemesis_ap(id) : get_user_armor(id),
-		zp_ammopacks_get(id), tig_level_get(id), tig_skills_get(id), weapon, at[0], at[1], at[2], is_user_admin(id))
+		zp_ammopacks_get(id), tig_level_get(id), tig_skills_get(id), weapon, long_gun, at[0], at[1], at[2], is_user_admin(id))
 }
 
 // tt_cmd <id> <command> [argument]

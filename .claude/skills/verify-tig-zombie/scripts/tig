@@ -30,13 +30,34 @@ def source_id():
     return h.hexdigest()[:12]
 
 
-def load():
+def load(started=True):
     run = os.environ.get("TIG_RUN")
     if not run:
         cur = RUNS / "current"
         run = cur.read_text().strip() if cur.exists() else sys.exit("no run yet: start one with `tig up`")
     f = RUNS / run / "run.json"
-    return json.loads(f.read_text()) if f.exists() else sys.exit(f"unknown run {run}")
+    r = json.loads(f.read_text()) if f.exists() else sys.exit(f"unknown run {run}")
+    if started and "port" not in r:
+        sys.exit(f"run {run} never started, see {f.parent}/build.log. Run `tig down`, then `tig up`.")
+    return r
+
+
+def save(r):
+    (RUNS / r["run"] / "run.json").write_text(json.dumps(r, indent=1))
+
+
+def build(r, *args):
+    log = RUNS / r["run"] / "build.log"
+    with open(log, "ab") as f:
+        code = subprocess.run(["docker", "build", *args], stdout=f, stderr=subprocess.STDOUT, cwd=ROOT).returncode
+    if code:
+        sys.exit(f"build failed, see {log}:\n{log.read_text(errors='replace')[-3000:]}")
+
+
+def owned(r, name):
+    """'true' or 'false' for a running or stopped container of this run, None if there is none."""
+    out = sh("docker", "inspect", "-f", "{{.State.Running}} {{index .Config.Labels \"" + LABEL + "\"}}", name, check=False).split()
+    return out[0] if out[1:] == [r["run"]] else None
 
 
 def port_of(name, port):
@@ -85,22 +106,24 @@ def up(a):
     name = f"tig-verify-{run}"
     r = {"run": run, "name": name, "rcon": secrets.token_hex(12), "source": source_id(), "map": a.map}
     start = time.time()
-    log = sh("docker", "build", "-t", "tig-verify-base", "--target", "server", ".")
-    log += sh("docker", "build", "-t", "tig-verify", "--build-arg", "BASE=tig-verify-base", str(DRIVER))
+    # Saved first, so `down` finds this run and not the one before if a step below fails
+    save(r)
+    (RUNS / "current").write_text(run)
+    build(r, "-t", "tig-verify-base", "--target", "server", ".")
+    build(r, "-t", "tig-verify", "--build-arg", "BASE=tig-verify-base", str(DRIVER))
     fastdl = ""
     if a.web:
-        log += sh("docker", "build", "-t", "tig-verify-web", "--target", "fastdl", ".")
+        build(r, "-t", "tig-verify-web", "--target", "fastdl", ".")
         r["web"] = name + "-web"
+        save(r)
         sh("docker", "run", "-d", "--name", r["web"], "--label", f"{LABEL}={run}", "-p", "127.0.0.1::80", "tig-verify-web")
         r["web_port"] = port_of(r["web"], "80/tcp")
         fastdl = f"http://127.0.0.1:{r['web_port']}/"
-    (d / "build.log").write_text(log)
     sh("docker", "run", "-dit", "--name", name, "--label", f"{LABEL}={run}", "-p", "127.0.0.1::27015/udp",
        "-e", f"MAP={a.map}", "-e", f"ADMIN_NAME={a.admin}", "-e", f"FASTDL_URL={fastdl}",
        "tig-verify", "+rcon_password", r["rcon"], "+yb_freeze_bots", "0" if a.play else "1")
     r["port"] = port_of(name, "27015/udp")
-    (d / "run.json").write_text(json.dumps(r, indent=1))
-    (RUNS / "current").write_text(run)
+    save(r)
     wait_ready(r)
     if a.admin:
         add_admin(r, a.admin)
@@ -137,8 +160,7 @@ def doctor(a):
         if not ok:
             bad.append(text)
 
-    state = sh("docker", "inspect", "-f", "{{.State.Running}} {{index .Config.Labels \"" + LABEL + "\"}}", r["name"], check=False).strip()
-    check(state == f"true {r['run']}", f"container {r['name']} is running and belongs to this run")
+    check(owned(r, r["name"]) == "true", f"container {r['name']} is running and belongs to this run")
     if bad:
         sys.exit(1)
     check(r["source"] == source_id(), "built from the files in the checkout now")
@@ -221,13 +243,13 @@ def web_check(a):
 
 
 def down(a):
-    r = load()
+    r = load(started=False)
     d = RUNS / r["run"]
-    (d / "server.log").write_text(sh("docker", "logs", r["name"], check=False).replace(r["rcon"], "***"))
-    (d / "errors.log").write_text(errors(r))
+    if owned(r, r["name"]) == "true":  # a second `down` must not overwrite the saved logs
+        (d / "errors.log").write_text(errors(r))
+        (d / "server.log").write_text(sh("docker", "logs", r["name"]).replace(r["rcon"], "***"))
     for name in filter(None, (r["name"], r.get("web"))):
-        owner = sh("docker", "inspect", "-f", "{{index .Config.Labels \"" + LABEL + "\"}}", name, check=False).strip()
-        if owner == r["run"]:
+        if owned(r, name) == "true":
             sh("docker", "stop", "-t", "2", name)
             print(f"stopped {name}")
     print(f"evidence kept in {d}: " + " ".join(sorted(f.name for f in d.iterdir())))
