@@ -206,7 +206,18 @@ bool:is_vip(id)
 	return (get_user_flags(id) & read_flags(flag)) != 0
 }
 
-atk_percent(id) return 100 + g_atk[id] * UPGRADE_ATK + ((g_skills[id] & SKILLS_BASE) == SKILLS_BASE ? SKILLS_ATK : 0)
+atk_percent(id, base) return base + g_atk[id] * UPGRADE_ATK + ((g_skills[id] & SKILLS_BASE) == SKILLS_BASE ? SKILLS_ATK : 0)
+
+// An old TiG screenshot shows 68% with an MP5, so ATK depends on the gun. The two numbers are the owner's.
+gun_atk(id)
+{
+	switch (get_user_weapon(id))
+	{
+		case CSW_AK47: return 200
+		case CSW_M4A1: return 150
+	}
+	return 100
+}
 
 // Humans attacking zombies only
 bool:is_human_hits_zombie(attacker, victim)
@@ -221,7 +232,8 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 
 	g_victim_hp = get_user_health(victim)
 
-	SetHamParamFloat(4, damage * float(atk_percent(attacker)) / 100.0)
+	// A grenade is its own inflictor, so the gun in hand does not count for it
+	SetHamParamFloat(4, damage * float(atk_percent(attacker, inflictor == attacker ? gun_atk(attacker) : 100)) / 100.0)
 	return HAM_HANDLED
 }
 
@@ -407,7 +419,7 @@ show_status(viewer)
 
 	new atk[16] = "無限"
 	if (!tig_atk_infinite(id))
-		formatex(atk, charsmax(atk), "%d%%", atk_percent(id))
+		formatex(atk, charsmax(atk), "%d%%", atk_percent(id, gun_atk(id)))
 
 	// Nobody has a class before the zombies appear.
 	// Own line: the game client has room for 80 bytes per line, and a Chinese character takes 3.
