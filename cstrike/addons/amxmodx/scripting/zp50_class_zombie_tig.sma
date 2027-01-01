@@ -25,7 +25,7 @@ new const g_classes[][ZClass] = {
 	{ "Infected", "速度快",         "tig_infected",    YELLOW_CLAW, 400, 1.4,   1.0, 1.0 },
 	{ "Horde",    "血量多",         "tig_horde",       YELLOW_CLAW, 800, 0.65,  1.0, 0.5 },
 	{ "Scarer",   "抗擊退",         "zombie_source",   YELLOW_CLAW, 600, 0.75,  1.0, 0.25 },
-	{ "Hunter",   "Ctrl+E 飛撲, 會爬牆", "tig_test_hunter", "models/zombie_plague/TIG_MODEL/v_hunter_claw.mdl", 710, 290.0, 0.6, 1.0 }
+	{ "Hunter",   "Ctrl+跳 飛撲, 會爬牆", "tig_test_hunter", "models/zombie_plague/TIG_MODEL/v_hunter_claw.mdl", 710, 290.0, 0.6, 1.0 }
 }
 
 public plugin_init()
