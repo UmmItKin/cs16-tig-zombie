@@ -167,7 +167,12 @@ public give_loadout(id)
 
 	if (is_supporter(id))
 	{
+		// Same as below: a pistol already picked would leave the USP on the floor
+		strip_user_weapons(id)
+		give_item(id, "weapon_knife")
+		give_item(id, "weapon_usp")
 		give_item(id, "weapon_m4a1")
+		cs_set_user_bpammo(id, CSW_USP, 100)
 		cs_set_user_bpammo(id, CSW_M4A1, 90)
 		return
 	}
