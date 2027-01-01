@@ -23,9 +23,14 @@
 #include <zp50_class_nemesis>
 #include <zp50_class_zombie>
 #include <zp50_ammopacks>
+#include <zp50_gamemodes>
 
 native tig_atk_infinite(id) // zp50_leader_weapons
 native tig_is_leader(id)    // same
+native tig_zombie_stage_get(id) // zp50_zombie_stages
+native tig_nemesis_ap(id)       // zp50_nemesis_moves
+native tig_nemesis_rockets(id)  // same
+native tig_special_get(id)      // zp50_special_zombies
 
 // Values from the trailer. Lines marked guess are not in the trailer.
 #define SP_DAMAGE 300.0      // trailer
@@ -51,6 +56,8 @@ native tig_is_leader(id)    // same
 #define COMBO_STEP 5         // screenshot: 15 kills gave morale level 4, so one level per 5 from level 1
 #define POOR_ZOMBIE_SP 100   // TiG notes: a killed zombie with less SP than this gets 1 SP
 #define POOR_ZOMBIE_LEFT 204 // TiG notes: until 3:24 is left on the clock
+
+#define STATUS_X 0.72 // the client moves a line that would leave the screen back to the left
 
 new const g_combo_sound[][] = {
 	"zombie_plague/TIG_SOUND/triplekill.wav",
@@ -364,29 +371,37 @@ public show_all_status()
 		show_status(players[i])
 }
 
-show_status(id)
+// The bottom right HUD. A dead player sees the one of the player they watch.
+show_status(viewer)
 {
-	// Watching somebody: their numbers, in the trailer's spectator format
+	new id = is_user_alive(viewer) ? viewer : entity_get_int(viewer, EV_INT_iuser2)
 	if (!is_user_alive(id))
-	{
-		new target = entity_get_int(id, EV_INT_iuser2)
-		if (!is_user_alive(target))
-			return
-
-		set_hudmessage(255, 255, 0, 0.745, 0.79, 0, 0.0, 1.2, 0.0, 0.0)
-		ShowSyncHudMsg(id, g_hud_status, "SP : %d | Level : %d^nEXP: %d/%d", zp_ammopacks_get(target), g_level[target], g_exp[target], exp_cap(g_level[target]))
 		return
-	}
 
-	// Format and color from the owner's 2021 remake
+	// Higher for spectators, who have a black bar there
+	new Float:y = id == viewer ? 0.85 : 0.77
+	new class[48], extra[48], stage = tig_zombie_stage_get(id)
+
+	// Format and color from the owner's 2021 remake, the bosses have their own color (the owner)
 	if (zp_core_is_zombie(id))
 	{
-		new class[32] = "Nemesis"
-		if (!zp_class_nemesis_get(id))
+		new bool:nemesis = bool:zp_class_nemesis_get(id)
+		if (nemesis)
+		{
+			formatex(class, charsmax(class), "Nemesis N-%d", stage)
+			formatex(extra, charsmax(extra), "^nAP: %d/1000 | RPG: %d", tig_nemesis_ap(id), tig_nemesis_rockets(id))
+		}
+		else
+		{
 			zp_class_zombie_get_name(zp_class_zombie_get_current(id), class, charsmax(class))
+			if (stage)
+				format(class, charsmax(class), "%s G-%d", class, stage)
+			else if (tig_special_get(id) == 2)
+				formatex(extra, charsmax(extra), "^nAP: %d/500", tig_nemesis_ap(id))
+		}
 
-		set_hudmessage(255, 255, 0, 0.585, 0.87, 0, 0.0, 1.2, 0.0, 0.0)
-		ShowSyncHudMsg(id, g_hud_status, "HP: %d | Class: %s | SP: %d^nLevel: %d | Exp: %d/%d | Combo: %d", get_user_health(id), class, zp_ammopacks_get(id), g_level[id], g_exp[id], exp_cap(g_level[id]), g_combo[id])
+		set_hudmessage(255, stage ? 0 : 255, stage && !nemesis ? 255 : 0, STATUS_X, y, 0, 0.0, 1.2, 0.0, 0.0)
+		ShowSyncHudMsg(viewer, g_hud_status, "HP: %d | Class: %s | SP: %d^nLevel: %d | Exp: %d/%d | Combo: %d%s", get_user_health(id), class, zp_ammopacks_get(id), g_level[id], g_exp[id], exp_cap(g_level[id]), g_combo[id], extra)
 		return
 	}
 
@@ -394,13 +409,21 @@ show_status(id)
 	if (!tig_atk_infinite(id))
 		formatex(atk, charsmax(atk), "%d%%", atk_percent(id))
 
+	// Nobody has a class before the zombies appear.
+	// Own line: the game client has room for 80 bytes per line, and a Chinese character takes 3.
+	if (zp_gamemodes_get_current() != ZP_NO_GAME_MODE)
+	{
+		zp_class_human_get_name(zp_class_human_get_current(id), class, charsmax(class))
+		format(class, charsmax(class), "Class: %s^n", class)
+	}
+
 	// Trailer leader: salmon, "Combo". Normal human in an old screenshot: green, "Combo(E)"
 	new bool:leader = bool:tig_is_leader(id)
 	if (leader)
-		set_hudmessage(255, 120, 110, 0.585, 0.87, 1, 0.0, 1.2, 0.0, 0.0)
+		set_hudmessage(255, 120, 110, STATUS_X, y, 1, 0.0, 1.2, 0.0, 0.0)
 	else
-		set_hudmessage(100, 220, 100, 0.585, 0.87, 0, 0.0, 1.2, 0.0, 0.0)
-	ShowSyncHudMsg(id, g_hud_status, "HP: %d | SP: %d | RP: %d | ATK: %s^nLevel: %d | EXP: %d/%d | %s: %d", get_user_health(id), zp_ammopacks_get(id), g_rp[id], atk, g_level[id], g_exp[id], exp_cap(g_level[id]), leader ? "Combo" : "Combo(E)", g_combo[id])
+		set_hudmessage(100, 220, 100, STATUS_X, y, 0, 0.0, 1.2, 0.0, 0.0)
+	ShowSyncHudMsg(viewer, g_hud_status, "%sHP: %d | SP: %d | RP: %d | ATK: %s^nLevel: %d | EXP: %d/%d | %s: %d", class, get_user_health(id), zp_ammopacks_get(id), g_rp[id], atk, g_level[id], g_exp[id], exp_cap(g_level[id]), leader ? "Combo" : "Combo(E)", g_combo[id])
 }
 
 // Trailer format: [商城] name 購買了 item
