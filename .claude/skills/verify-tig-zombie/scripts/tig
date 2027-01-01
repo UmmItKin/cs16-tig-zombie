@@ -121,7 +121,9 @@ def up(a):
         fastdl = f"http://127.0.0.1:{r['web_port']}/"
     sh("docker", "run", "-dit", "--name", name, "--label", f"{LABEL}={run}", "-p", "127.0.0.1::27015/udp",
        "-e", f"MAP={a.map}", "-e", f"ADMIN_NAME={a.admin}", "-e", f"FASTDL_URL={fastdl}",
-       "tig-verify", "+rcon_password", r["rcon"], "+yb_freeze_bots", "0" if a.play else "1")
+       "tig-verify", "+rcon_password", r["rcon"], "+yb_freeze_bots", "0" if a.play else "1",
+       # HLDS stops answering an address after 90 requests in a short time
+       "+max_queries_sec", "1000", "+max_queries_sec_global", "1000")
     r["port"] = port_of(name, "27015/udp")
     save(r)
     wait_ready(r)
