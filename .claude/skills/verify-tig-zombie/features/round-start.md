@@ -29,3 +29,4 @@ Preconditions: at least 6 players, `zp_gamemode_delay` is 10 (`$T rcon zp_gamemo
 - The mode is random. In an infection round several players are zombies at once.
 - A leader who dies or is infected is not replaced, so look right after the mode starts.
 - The countdown numbers on the screen are not visible to the driver.
+- Bots pick a gun by themselves, so they never show the menu a real player gets. To see it, build a test image with `is_user_bot(id)` replaced by `false` in `zp50_buy_menus.sma`, then compare the ids `tt_menu` prints. A player who skipped the long guns must get the pistol menu again in the next countdown.

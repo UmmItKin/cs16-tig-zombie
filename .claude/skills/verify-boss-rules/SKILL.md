@@ -27,7 +27,7 @@ Exit 0 means everything is as this file says, including the known findings below
 
 ## Does my change touch this?
 
-Sync commit: `9329007`
+Sync commit: `74e7504`
 
 At that commit the model described the code. `check` prints a `READ` line for every covered file that changed since, also uncommitted. It fails when the load order differs or a TIG plugin with an unknown damage hook appears.
 
