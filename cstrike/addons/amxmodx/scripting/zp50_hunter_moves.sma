@@ -1,12 +1,12 @@
 /*================================================================================
 
-	---------------------------------------------
-	-*- [ZP] Hunter: Jump High & Wall Climb -*-
-	---------------------------------------------
+	--------------------------------------
+	-*- [ZP] Hunter: Leap & Wall Climb -*-
+	--------------------------------------
 
-	Hunter zombie (TODO.md): jumps high and climbs walls. Jump is a vertical
-	speed boost on the ground, wall climb is a vertical speed while jump is
-	held next to a wall. Numbers are guesses.
+	Hunter zombie. Ctrl + E on the ground leaps to where it looks, with the sounds
+	and numbers of DJHD's "Hunter L4D2" class. Wall climb (TODO.md) is a vertical
+	speed while jump is held next to a wall, its numbers are guesses.
 
 ================================================================================*/
 
@@ -16,33 +16,47 @@
 #include <zp50_core>
 #include <zp50_class_zombie>
 #include <zp50_class_nemesis>
+#include <zp50_grenade_frost>
 
-#define HUNTER_JUMP_SPEED 600.0   // guess
+#define HUNTER_LEAP_SPEED 890
+#define HUNTER_LEAP_COOLDOWN 1.0
 #define HUNTER_CLIMB_SPEED 250.0  // guess
 #define HUNTER_WALL_RANGE 32.0    // guess
 
-new const SOUND_LEAP[] = "zombie_plague/TIG_SOUND/hunter_leap.wav"
+new const g_sound_leap[][] = {
+	"zombie_plague/TIG_SOUND/hunter_jump1.wav",
+	"zombie_plague/TIG_SOUND/hunter_jump2.wav",
+	"zombie_plague/TIG_SOUND/hunter_jump3.wav"
+}
 
 new g_zclass_hunter
-new g_jumped[33]
+new Float:g_next_leap[33]
 
 public plugin_precache()
 {
-	precache_sound(SOUND_LEAP)
+	for (new i = 0; i < sizeof g_sound_leap; i++)
+		precache_sound(g_sound_leap[i])
 }
 
 public plugin_init()
 {
-	register_plugin("[ZP] Hunter: Jump & Wall Climb", "1.0", "TIG")
+	register_plugin("[ZP] Hunter: Leap & Wall Climb", "1.0", "TIG")
 
 	register_forward(FM_PlayerPreThink, "fw_PreThink")
-	register_forward(FM_PlayerPostThink, "fw_PostThink")
 }
 
 // Classes are registered in plugin_precache of the class plugins, so look them up here
 public plugin_cfg()
 {
 	g_zclass_hunter = zp_class_zombie_get_id("Hunter")
+}
+
+public client_putinserver(id) g_next_leap[id] = 0.0
+
+public zp_fw_core_infect_post(id, attacker)
+{
+	if (is_hunter(id))
+		client_print_color(id, print_team_default, "^4[遊戲提示] 按 Ctrl + E 向準星方向飛撲，靠牆按住跳可以爬牆")
 }
 
 // A Nemesis keeps the zombie class its player chose, so the class alone is not enough
@@ -73,35 +87,22 @@ bool:wall_ahead(id)
 
 public fw_PreThink(id)
 {
-	g_jumped[id] = 0
-
-	if (!is_hunter(id) || !(pev(id, pev_button) & IN_JUMP))
+	if (!is_hunter(id) || zp_grenade_frost_get(id))
 		return FMRES_IGNORED
 
-	// Jump starts from the ground. PostThink boosts it after the engine's own jump speed.
-	if (pev(id, pev_flags) & FL_ONGROUND)
-		g_jumped[id] = 1
+	new buttons = pev(id, pev_button), flags = pev(id, pev_flags), Float:vel[3]
 
-	return FMRES_IGNORED
-}
-
-public fw_PostThink(id)
-{
-	if (!is_hunter(id))
-		return FMRES_IGNORED
-
-	new Float:vel[3]
-	pev(id, pev_velocity, vel)
-
-	if (g_jumped[id])
+	// Bots do not know the keys: they leap whenever they crouch
+	if (flags & FL_ONGROUND && flags & FL_DUCKING && (buttons & IN_USE || is_user_bot(id)) && get_gametime() >= g_next_leap[id])
 	{
-		vel[2] = HUNTER_JUMP_SPEED
+		g_next_leap[id] = get_gametime() + HUNTER_LEAP_COOLDOWN
+		velocity_by_aim(id, HUNTER_LEAP_SPEED, vel)
 		set_pev(id, pev_velocity, vel)
-		g_jumped[id] = 0
-		emit_sound(id, CHAN_VOICE, SOUND_LEAP, 1.0, ATTN_NORM, 0, PITCH_NORM)
+		emit_sound(id, CHAN_STREAM, g_sound_leap[random(sizeof g_sound_leap)], 1.0, ATTN_NORM, 0, PITCH_HIGH)
 	}
-	else if ((pev(id, pev_button) & IN_JUMP) && !(pev(id, pev_flags) & FL_ONGROUND) && wall_ahead(id))
+	else if (buttons & IN_JUMP && !(flags & FL_ONGROUND) && wall_ahead(id))
 	{
+		pev(id, pev_velocity, vel)
 		vel[2] = HUNTER_CLIMB_SPEED
 		set_pev(id, pev_velocity, vel)
 	}
