@@ -7,7 +7,8 @@
 	Human classes: Leon 600 HP and Claire 500 HP (TODO.md), Ada (500 HP, guess),
 	plus the "Immune Leader" (450 HP, shown in the trailer) and the "Special
 	Forces Supporter" (350 HP, guess). Pistols, grenade ammo and armor defaults
-	are not set here. No class can be
+	are not set here. Leon and Claire have their own body, the others look like
+	normal players. No class can be
 	picked from a menu: zp50_round_leader hands them out.
 
 ================================================================================*/
@@ -42,8 +43,10 @@ public plugin_init()
 
 public plugin_precache()
 {
-	zp_class_human_register(leon_name, leon_info, LEON_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
-	zp_class_human_register(claire_name, claire_info, CLAIRE_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
+	new leon = zp_class_human_register(leon_name, leon_info, LEON_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
+	zp_class_human_register_model(leon, "Leader_Leon")
+	new claire = zp_class_human_register(claire_name, claire_info, CLAIRE_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
+	zp_class_human_register_model(claire, "Leader_Claire")
 	zp_class_human_register(ada_name, ada_info, ADA_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
 	zp_class_human_register(immune_name, immune_info, IMMUNE_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
 	zp_class_human_register(supporter_name, supporter_info, SUPPORTER_HEALTH, LEADER_SPEED, LEADER_GRAVITY)
