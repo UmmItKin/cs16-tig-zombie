@@ -4,10 +4,10 @@
 	-*- [ZP] Random Human Classes -*-
 	--------------------------------
 
-	Until the zombies appear everybody is a Classic Human who may only pick a
-	pistol. Then every human left is drawn: one each as Leon, Claire, Ada
+	Until the zombies appear everybody is a Classic Human with only a pistol: long
+	guns of the last round are gone and those on the floor cannot be taken. Then every human left is drawn: one each as Leon, Claire, Ada
 	(README.md) and the trailer's Immune Leader, the others half of each normal class,
-	and the primary weapon menu opens. Whoever becomes human later gets a random
+	and the primary weapon menu opens for the Classic Humans. Whoever becomes human later gets a random
 	normal class. There is no class menu.
 
 	This must not register a game mode: ZP pauses game mode plugins outside
@@ -16,9 +16,14 @@
 ================================================================================*/
 
 #include <amxmodx>
+#include <cstrike>
+#include <fakemeta_util>
+#include <hamsandwich>
 #include <zp50_core>
 #include <zp50_gamemodes>
 #include <zp50_class_human>
+
+#define LONG_GUNS (CSW_ALL_SHOTGUNS | CSW_ALL_SMGS | CSW_ALL_RIFLES | CSW_ALL_SNIPERRIFLES | CSW_ALL_MACHINEGUNS)
 
 new g_leader_classes[4]
 new g_normal_classes[2]
@@ -28,6 +33,7 @@ new cvar_primary, cvar_secondary
 public plugin_init()
 {
 	register_plugin("[ZP] Round Leader Draw", "1.1", "TIG")
+	RegisterHam(Ham_Touch, "armoury_entity", "fw_TouchArmoury")
 }
 
 // Classes are registered in plugin_precache of the class plugins, so look them up here
@@ -47,8 +53,30 @@ public plugin_cfg()
 // Every spawn and antidote. ZP applies the next class right after this forward.
 public zp_fw_core_cure(id, attacker)
 {
-	if (!g_drawing)
-		zp_class_human_set_next(id, zp_gamemodes_get_current() == ZP_NO_GAME_MODE ? g_normal_classes[0] : g_normal_classes[random(sizeof g_normal_classes)])
+	if (g_drawing)
+		return
+
+	new bool:waiting = zp_gamemodes_get_current() == ZP_NO_GAME_MODE
+	zp_class_human_set_next(id, g_normal_classes[waiting ? 0 : random(sizeof g_normal_classes)])
+	if (waiting)
+		strip_long_guns(id)
+}
+
+strip_long_guns(id)
+{
+	new weapons[32], num
+	get_user_weapons(id, weapons, num)
+	for (new i = 0; i < num; i++)
+	{
+		if (LONG_GUNS & (1 << weapons[i]))
+			fm_strip_user_gun(id, weapons[i])
+	}
+}
+
+// Some maps have guns on the floor
+public fw_TouchArmoury(ent, id)
+{
+	return zp_gamemodes_get_current() == ZP_NO_GAME_MODE && LONG_GUNS & (1 << cs_get_armoury_type(ent)) ? HAM_SUPERCEDE : HAM_IGNORED
 }
 
 public zp_fw_gamemodes_end(game_mode_id) set_pcvar_num(cvar_primary, 0)

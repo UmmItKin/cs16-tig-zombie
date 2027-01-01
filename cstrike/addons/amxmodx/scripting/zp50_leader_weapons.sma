@@ -1,7 +1,7 @@
 /*================================================================================
 
 	---------------------------------------------
-	-*- [ZP] Leader Weapons: Leon, Claire & Ada -*-
+	-*- [ZP] Leader & Supporter Weapons -*-
 	---------------------------------------------
 
 	Leon, Claire, Ada and the Immune Leader spawn with an AK-47 and a Desert Eagle
@@ -10,6 +10,8 @@
 	Leon's ATK is +30% while Ada is within 1 metre. Leon starts with 500 AP,
 	Claire with 600 AP, and both get fire, frost and flare grenades (TODO.md). The
 	loadouts of Ada and the Immune Leader are guesses.
+	A Supporter keeps the pistol and gets an M4A1 (the owner). None of them sees ZP's
+	weapon menus: the Dockerfile makes those ask tig_has_loadout.
 	The Desert Eagle looks like a revolver (trailer). Claire and Ada have the CSO
 	female hands (TODO.md).
 
@@ -48,8 +50,9 @@ new const g_female_model[][] = {
 	"models/zombie_plague/TIG_MODEL/v_f_smokegrenade.mdl"
 }
 
-new g_hclass_leon, g_hclass_claire, g_hclass_ada, g_hclass_immune
+new g_hclass_leon, g_hclass_claire, g_hclass_ada, g_hclass_immune, g_hclass_supporter
 new bool:g_was_leader[33]
+new g_pistol_menu
 
 public plugin_precache()
 {
@@ -65,18 +68,26 @@ public plugin_init()
 	register_plugin("[ZP] Leader Weapons", "1.0", "TIG")
 
 	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage_Pre")
+	g_pistol_menu = register_menuid("Buy Menu Secondary") // zp50_buy_menus
 }
 
 public plugin_natives()
 {
 	register_native("tig_atk_infinite", "native_atk_infinite")
 	register_native("tig_is_leader", "native_is_leader")
+	register_native("tig_has_loadout", "native_has_loadout")
 }
 
 public native_is_leader(plugin, params)
 {
 	new id = get_param(1)
 	return is_user_alive(id) && !zp_core_is_zombie(id) && is_leader(id)
+}
+
+public native_has_loadout(plugin, params)
+{
+	new id = get_param(1)
+	return is_user_alive(id) && !zp_core_is_zombie(id) && (is_leader(id) || is_supporter(id))
 }
 
 // Trailer: the HUD shows infinite ATK while a leader holds the Desert Eagle
@@ -93,6 +104,7 @@ public plugin_cfg()
 	g_hclass_claire = zp_class_human_get_id("Claire Redfield")
 	g_hclass_ada = zp_class_human_get_id("Ada Wong")
 	g_hclass_immune = zp_class_human_get_id("免疫者 Leader")
+	g_hclass_supporter = zp_class_human_get_id("特種部隊 Supporter")
 }
 
 bool:is_leader(id)
@@ -100,6 +112,8 @@ bool:is_leader(id)
 	new classid = zp_class_human_get_current(id)
 	return classid == g_hclass_leon || classid == g_hclass_claire || classid == g_hclass_ada || classid == g_hclass_immune
 }
+
+bool:is_supporter(id) return zp_class_human_get_current(id) == g_hclass_supporter
 
 // Ada is alive and within 1 metre of the player
 bool:ada_is_near(id)
@@ -139,8 +153,24 @@ public zp_fw_core_cure_post(id, attacker)
 
 public give_loadout(id)
 {
-	if (!is_user_alive(id) || zp_core_is_zombie(id) || !is_leader(id))
+	if (!is_user_alive(id) || zp_core_is_zombie(id))
 		return
+
+	if (!is_leader(id) && !is_supporter(id))
+		return
+
+	// Still open from the countdown, but its keys do nothing for them now
+	new menu, keys
+	get_user_menu(id, menu, keys)
+	if (menu == g_pistol_menu)
+		show_menu(id, 0, "^n", 1)
+
+	if (is_supporter(id))
+	{
+		give_item(id, "weapon_m4a1")
+		cs_set_user_bpammo(id, CSW_M4A1, 90)
+		return
+	}
 
 	g_was_leader[id] = true
 

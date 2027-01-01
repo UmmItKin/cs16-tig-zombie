@@ -17,13 +17,12 @@
 #include <zp50_core>
 #include <zp50_items>
 #include <zp50_gamemodes>
-#include <zp50_class_human>
 
-native tig_is_leader(id) // zp50_leader_weapons
+native tig_has_loadout(id) // zp50_leader_weapons: leaders and Supporters
 
 new const g_free_name[][] = { "Ice Bomb", "Famas", "Galil", "M3", "XM1014", "M249", "G3SG1", "SG550", "AWP" }
 
-new g_flare, g_bomb, g_supporter
+new g_flare, g_bomb
 new g_free[sizeof g_free_name]
 new bool:g_flare_bought[33]
 
@@ -39,9 +38,7 @@ public plugin_natives() register_native("tig_buys_free", "native_buys_free")
 public native_buys_free(plugin, params)
 {
 	new id = get_param(1), itemid = get_param(2)
-	if (!is_user_alive(id) || zp_core_is_zombie(id))
-		return false
-	if (!tig_is_leader(id) && zp_class_human_get_current(id) != g_supporter)
+	if (!tig_has_loadout(id))
 		return false
 
 	for (new i = 0; i < sizeof g_free; i++)
@@ -54,7 +51,6 @@ public native_buys_free(plugin, params)
 
 public plugin_cfg()
 {
-	g_supporter = zp_class_human_get_id("特種部隊 Supporter")
 	for (new i = 0; i < sizeof g_free; i++)
 	{
 		g_free[i] = zp_items_get_id(g_free_name[i])
