@@ -39,4 +39,4 @@ Not mapped yet:
 - Chat: `/skill`, `/unstuck`, `/vip`, `/buy` and `/guns`, `/zclass`.
 - Zombies: class choice, Hunter jump and wall climb, Nemesis rockets (`R`) and berserk (`G`), G-Monster grenade, Morpheus, Combiner and Boomber, respawn after 3 s.
 - Humans: night vision, grenades, poison, knife push, free guns for leaders, combo and herb rewards, levels, walking through your own side.
-- Look and sound only, needs a real client: class banner, chat tips, boss music, map lights, bullet lights, voices.
+- Look and sound only, needs a real client: round banner, status HUD, chat tips, boss music, map lights, bullet lights, voices.
