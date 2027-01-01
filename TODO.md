@@ -123,7 +123,7 @@
 - [x] 同類可以互相穿過
 - [x] 黑暗地圖（`zp_lighting "b"`）和霧
 - [x] `rtv` 投票換圖；要 60% 玩家同意（估計）
-- [x] 只用 TIG 地圖：toxic_house、toxic_house_mirr、handsome_wing_v2、comp_mp5、brambor。`sprites/fire2.spr` 是代替品（原版的 `xfire2.spr`）
+- [x] 只用 TIG 地圖：toxic_house、toxic_house_mirr、handsome_wing_v2、comp_mp5、brambor、house_5L5_v1、toxic_house_5L5_v1_7。`sprites/fire2.spr` 是代替品（原版的 `xfire2.spr`）
 - [x] 管理員選單：G-Monster、換圖、投票換圖、給 100 SP（估計）、踢出和封鎖
 - [ ] `camper-zone` 倒數
 - [ ] iGamers BAC 反作弊公告：這個伺服器沒有這種反作弊
