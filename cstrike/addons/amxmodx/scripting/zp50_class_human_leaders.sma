@@ -29,7 +29,7 @@
 
 #define MODEL_MALE "Leader_Leon"
 #define MODEL_FEMALE "Leader_Claire"
-#define MODEL_SUPPORTER "Supporter" // Spetsnaz of the game's own HD pack
+#define MODEL_SUPPORTER "urban" // SEAL Team 6, in every CS 1.6. The Dockerfile takes it from the Classic Human
 #define MODEL_ADMIN "Leon_Admin"
 
 new const leon_name[] = "RPD Leon Kennedy"

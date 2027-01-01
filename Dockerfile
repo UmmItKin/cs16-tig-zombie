@@ -46,6 +46,8 @@ RUN cd ${HLDS_DIR}/cstrike \
  && mv addons/metamod/metamod_i386.so addons/metamod/metamod.so \
  && sed -i -E '/^(AMMO_PACKS|NOT_ENOUGH_AMMO)/s/ammo packs|彈藥包|弹药袋/SP/I' addons/amxmodx/data/lang/zombie_plague.txt \
  && sed -i -E 's/^WIN_HUMAN = .*/WIN_HUMAN = Survivor Win/; s/^NOTICE_NEMESIS = .*/NOTICE_NEMESIS = Nemesis Detected/' addons/amxmodx/data/lang/zombie_plague.txt \
+ && sed -i 's/ , "urban" }/ }/' addons/amxmodx/scripting/zp50/zp50_class_human_classic.sma \
+ && ! grep -q '"urban"' addons/amxmodx/scripting/zp50/zp50_class_human_classic.sma \
  && sed -i 's/set_hudmessage(0, 0, 200, HUD_EVENT_X/set_hudmessage(0, 200, 0, HUD_EVENT_X/' addons/amxmodx/scripting/zp50/zp50_team_scoring.sma \
  && sed -i -e 's/zp_items_get_cost(itemid)/(tig_buys_free(id, itemid) ? 0 : &)/' -e 's/get_pcvar_num(cvar_buy_ammo_cost_ammopacks)/(tig_buys_free(id, -1) ? 0 : &)/' \
         -e 's/^#include <zp50_ammopacks>/&\nnative tig_buys_free(id, itemid)/' addons/amxmodx/scripting/zp50/zp50_items_ammopacks.sma addons/amxmodx/scripting/zp50/zp50_buy_zones.sma \

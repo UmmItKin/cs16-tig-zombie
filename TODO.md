@@ -32,7 +32,7 @@
 - [x] 喪屍出現後，Classic Human 可以選長槍；Supporter 和 Leader 一樣隨機抽，並直接送 M4A1 和 USP（指定）
 - [x] 空中加速 100（`sv_airaccelerate`，指定）
 - [x] 外型分五種（指定）：普通玩家、管理員、男 Leader（Leon、免疫者）、女 Leader（Claire、Ada）、Supporter。管理員當上 Leader 或 Supporter 時用那一種的外型
-- [x] Supporter 用遊戲 HD 包的 Spetsnaz（收藏裡沒有原版模型）
+- [x] Supporter 是 SEAL Team 6（CS 的 `urban`，指定），普通玩家不會抽到這個外型
 - [x] ATK 基數跟槍變：AK-47 是 200%，M4A1 是 150%（指定），其他槍 100%（估計；舊截圖的 MP5 是 68%）。升級和技能再加上去，手榴彈不受槍影響
 - [x] 喪屍出現前機械人不開槍（指定）
 
