@@ -134,6 +134,7 @@
 - [x] 出生點太少的地圖會自動補到每隊 16 個，不然最多只能進 1 至 2 人
 - [x] 原本的 7 張 TIG 地圖：toxic_house、toxic_house_mirr、handsome_wing_v2、comp_mp5、brambor、house_5L5_v1、toxic_house_5L5_v1_7。`sprites/fire2.spr` 是代替品（原版的 `xfire2.spr`）
 - [x] 管理員選單：G-Monster、換圖、投票換圖、給 100 SP（估計）、踢出和封鎖
+- [x] 管理員的抓人、飛索和盪繩：`+grab`、`+hook`、`+rope`（指定，GHW_Chronic 的插件）
 - [ ] `camper-zone` 倒數
 - [ ] iGamers BAC 反作弊公告：這個伺服器沒有這種反作弊
 - [x] NG 模式：一個 Nemesis 和一個 G-Monster 對抗其他人（出現機會是估計）

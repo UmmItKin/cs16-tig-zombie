@@ -68,6 +68,14 @@ docker compose up -d
 | `rtv` | 建議換圖 |
 | `/adminmenu` | 管理員選單 |
 
+管理員還有抓人、飛索和盪繩。在遊戲控制台輸入一次，遊戲就會記住。`F` 原本是手電筒，`C` 是無線電：
+
+```
+bind v "+grab"
+bind f "+hook"
+bind c "+rope"
+```
+
 ## 設定
 
 地圖和人數在 `docker-compose.yml`，其他都在 `cstrike/addons/amxmodx/configs/`：
