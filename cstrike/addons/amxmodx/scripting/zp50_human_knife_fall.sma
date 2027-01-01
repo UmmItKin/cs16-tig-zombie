@@ -5,9 +5,9 @@
 	-------------------------------------------------
 
 	A fall that hurts plays a pain sound, leaders have their own male or female one
-	for every hit, Claire and Ada scream in their own voice when infected, reloading
-	calls out "Reloading!", and the knife's right click
-	knocks back the zombie in front and gives 1 SP. Distance and push strength are
+	for every hit, reloading calls out "Reloading!", and the knife's right click
+	knocks back the zombie in front and gives 1 SP. Only Claire has a female voice,
+	also when she is infected (the owner). Distance and push strength are
 	guesses.
 
 ================================================================================*/
@@ -48,10 +48,11 @@ new const g_pain_female[][] = {
 	"zombie_plague/TIG_SOUND/pain_f3.wav"
 }
 new const g_reload_male[][] = {
-	"zombie_plague/TIG_SOUND/reloading_m1.wav",
-	"zombie_plague/TIG_SOUND/reloading_m2.wav",
-	"zombie_plague/TIG_SOUND/reloading_m3.wav",
-	"zombie_plague/TIG_SOUND/reloading_m4.wav"
+	"zombie_plague/TIG_SOUND/player_reload01.wav",
+	"zombie_plague/TIG_SOUND/player_reload02.wav",
+	"zombie_plague/TIG_SOUND/player_reload03.wav",
+	"zombie_plague/TIG_SOUND/player_reload04.wav",
+	"zombie_plague/TIG_SOUND/player_reload05.wav"
 }
 new const g_infect_female[][] = {
 	"zombie_plague/TIG_SOUND/FLeader_Infect1.wav",
@@ -97,14 +98,9 @@ public client_putinserver(id)
 	g_next_pain[id] = 0.0
 }
 
-bool:is_class(id, const name[])
-{
-	return zp_class_human_get_current(id) == zp_class_human_get_id(name)
-}
-
 bool:is_female(id)
 {
-	return is_class(id, "Claire Redfield") || is_class(id, "Ada Wong")
+	return zp_class_human_get_current(id) == zp_class_human_get_id("Claire Redfield")
 }
 
 // Loads after zp50_effects_infect: same channel, so this replaces the scream everyone else has
