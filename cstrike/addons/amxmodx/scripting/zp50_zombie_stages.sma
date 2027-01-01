@@ -10,8 +10,8 @@
 	  seconds it runs faster and takes no damage; G glows magenta (trailer).
 	- A lethal hit on G-1 or G-2 also evolves it.
 	- Messages about Nemesis are red, about the G-Monster purple.
-	- N-1: claws take HP only, AP does not protect. N-2: claws take as much AP as HP.
-	  Both have a small chance to one-shot a human, AP or not.
+	- N-1: claws take HP only, AP does not protect. N-2: claws take as much AP as HP,
+	  with a small chance to one-shot a human, AP or not.
 	- G-1: claws take AP first, with a big chance to one-shot. The trailer shows the
 	  strike being blocked; that AP blocks it, and is used up by it, is a guess.
 	- G-2: claws take AP only, x3. A human with no AP left is infected on the next hit.
@@ -55,7 +55,7 @@ new g_stage[33] // 1 = N-1 or G-1, 2 = N-2 or G-2, 3 = G-3
 new g_max_hp[33]
 new Float:g_safe_until[33]
 new Float:g_speed[33] // when it became a boss
-new g_fw_stage, g_hud_detected, g_hud_strike
+new g_fw_stage, g_hud_strike
 new g_pierced, g_pierced_ap, g_pierced_hp, bool:g_drain_ap, bool:g_no_infect // the claw hit going past AP
 
 public plugin_precache() precache_sound(SOUND_WARNING)
@@ -70,7 +70,6 @@ public plugin_init()
 	RegisterHam(Ham_Killed, "player", "fw_Killed_Pre")
 
 	g_fw_stage = CreateMultiForward("tig_fw_zombie_stage", ET_IGNORE, FP_CELL, FP_CELL)
-	g_hud_detected = CreateHudSyncObj()
 	g_hud_strike = CreateHudSyncObj()
 }
 
@@ -127,8 +126,9 @@ set_stage(id, stage)
 	{
 		set_user_health(id, max(g_max_hp[id], STAGE_HP))
 		client_cmd(0, "spk ^"%s^"", SOUND_WARNING)
-		set_hudmessage(255, 0, is_nemesis_zombie(id) ? 0 : 255, -1.0, 0.18, 1, 0.0, 4.0, 0.5, 0.5)
-		ShowSyncHudMsg(0, g_hud_detected, "%s-%d Detected !!!", is_nemesis_zombie(id) ? "N" : "G", stage)
+		// A director message: in a fight the 4 normal channels are all taken, and this one was lost
+		set_dhudmessage(255, 0, is_nemesis_zombie(id) ? 0 : 255, -1.0, is_nemesis_zombie(id) ? 0.19 : 0.23, 1, 0.0, 4.0, 0.5, 0.5)
+		show_dhudmessage(0, "%s-%d Detected !!!", is_nemesis_zombie(id) ? "N" : "G", stage)
 
 		if (zp_grenade_frost_get(id))
 			zp_grenade_frost_set(id, false)
@@ -221,7 +221,7 @@ public fw_TakeDamage_Pre(victim, inflictor, attacker, Float:damage, damage_type)
 
 	new stage = g_stage[attacker]
 
-	new bool:strike = (nemesis || stage == 1) && random_num(1, 100) <= (nemesis ? NEMESIS_ONESHOT : G1_ONESHOT)
+	new bool:strike = stage == (nemesis ? 2 : 1) && random_num(1, 100) <= (nemesis ? NEMESIS_ONESHOT : G1_ONESHOT)
 
 	if (strike)
 	{

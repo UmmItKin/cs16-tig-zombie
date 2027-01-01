@@ -6,7 +6,7 @@
 
 	N-1 carries an RPG, N-2 fights with claws (TODO.md). Stages come from
 	zp50_zombie_stages.
-	- R fires the RPG. E is not used. Every rocket has to be bought.
+	- E fires the RPG. N-1 starts with one rocket, the rest have to be bought.
 	- N-1: left click does the same stab as right click.
 	- HP lost turns into AP. At 1000 AP, G (drop) starts the berserk. N-2 takes no
 	  damage and no knockback while it lasts (TiG notes).
@@ -138,7 +138,10 @@ public tig_fw_zombie_stage(id, stage)
 		return
 
 	if (!g_stage[id])
+	{
 		g_last_hp[id] = get_user_health(id)
+		g_rockets[id] = 1
+	}
 	g_cost[id] = BERSERK_AP
 	g_stage[id] = stage
 
@@ -186,7 +189,7 @@ public zp_fw_items_select_post(id, itemid, ignorecost)
 		return
 
 	g_rockets[id]++
-	client_print(id, print_center, "RPG: %d (R)", g_rockets[id])
+	client_print(id, print_center, "RPG: %d (E)", g_rockets[id])
 }
 
 public fw_PreThink(id)
@@ -196,7 +199,7 @@ public fw_PreThink(id)
 
 	if (is_user_bot(id))
 		bot_think(id)
-	else if (g_stage[id] == 1 && (pev(id, pev_button) & IN_RELOAD) && !(pev(id, pev_oldbuttons) & IN_RELOAD))
+	else if (g_stage[id] == 1 && (pev(id, pev_button) & IN_USE) && !(pev(id, pev_oldbuttons) & IN_USE))
 		fire_rocket(id)
 
 	return FMRES_IGNORED
