@@ -50,12 +50,12 @@ public cmd_rtv(id)
 	return PLUGIN_CONTINUE
 }
 
-// ponytail: the first four other maps of maps.ini, amx_votemap takes no more. Pick at random once there are more than five.
+// Four other maps of maps.ini at random, amx_votemap takes no more
 start_vote()
 {
 	g_asked = 0
 
-	new path[96], line[64], map[32], current[32], command[160] = "amx_votemap", count
+	new path[96], line[64], map[32], current[32], picks[4][32], seen
 	get_configsdir(path, charsmax(path))
 	add(path, charsmax(path), "/maps.ini")
 	get_mapname(current, charsmax(current))
@@ -64,14 +64,16 @@ start_vote()
 	if (!file)
 		return
 
-	while (count < 4 && fgets(file, line, charsmax(line)))
+	while (fgets(file, line, charsmax(line)))
 	{
 		if (line[0] == ';' || !parse(line, map, charsmax(map)) || equali(map, current) || !is_map_valid(map))
 			continue
 
-		add(command, charsmax(command), " ")
-		add(command, charsmax(command), map)
-		count++
+		// Map number n replaces one of the four with a chance of 4/n, so all are equally likely
+		new slot = seen < sizeof picks ? seen : random(seen + 1)
+		seen++
+		if (slot < sizeof picks)
+			copy(picks[slot], charsmax(picks[]), map)
 	}
 	fclose(file)
 
@@ -81,5 +83,5 @@ start_vote()
 	for (new i = 0; i < num; i++)
 		set_pdata_int(players[i], OFFSET_CSMENUCODE, 0)
 
-	server_cmd("%s", command)
+	server_cmd("amx_votemap %s %s %s %s", picks[0], picks[1], picks[2], picks[3])
 }

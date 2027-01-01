@@ -25,7 +25,7 @@ Preconditions: a run started with `$T up --admin ttadmin`. Its number is in `$T 
 - **Start a mode.** Open again, then `$T rcon tt_pick 11 zp50_admin_menu menu_admin 5` and `$T rcon tt_pick 11 zp50_admin_menu menu_game_mode_list 3`. `$T wait 'mode=G-Monster'` matches.
 - **Denied.** Run `$T rcon tt_cmd 1 say /adminmenu` and `$T rcon tt_pick 1 zp50_admin_menu menu_admin 8`. No player list opens. `$T rcon tt_cmd 1 amx_map zm_brambor` does not change the map.
 - **Change the map.** Run `$T rcon tt_cmd 11 amx_map zm_brambor`, then `$T wait 'map=zm_brambor .*players=10' --timeout 40`.
-- **Vote.** Run `$T rcon tt_cmd 2 say rtv`. The choices are the first four maps of `maps.ini` without the current one. Let players 1 to 4 choose the second with `$T rcon tt_pick 1 adminvote voteCount 2`, and so on, and players 5 and 6 the first. About 14 s after `rtv`, `$T wait 'map=(?!<old map> )' --timeout 60` shows the second choice, so the votes decide and not the order.
+- **Vote.** Run `$T rcon tt_cmd 2 say rtv`. The choices are four random maps of `maps.ini` without the current one. Let players 1 to 4 choose the second with `$T rcon tt_pick 1 adminvote voteCount 2`, and so on, and players 5 and 6 the first. About 14 s after `rtv`, `$T wait 'map=(?!<old map> )' --timeout 60` shows the second choice, so the votes decide and not the order. The choices are in the `Vote:` lines of the AMXX log.
 
 ## Gotchas
 
