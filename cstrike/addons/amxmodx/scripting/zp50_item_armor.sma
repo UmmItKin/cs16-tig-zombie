@@ -60,13 +60,13 @@ public zp_fw_items_select_post(id, itemid, ignorecost)
 	{
 		emit_sound(id, CHAN_ITEM, SOUND_ARMOR[random(sizeof SOUND_ARMOR)], VOL_NORM, ATTN_NORM, 0, 100);
 		set_user_armor(id, min(get_user_armor(id) + 100, 999));
-		UTIL_ScreenFade(id, {0, 255, 0}, 0.6, 0.1, 170);
+		UTIL_ScreenFlash(id, {0, 255, 0});
 	}
 	else if (itemid == g_ItemID[1])
 	{
 		emit_sound(id, CHAN_ITEM, SOUND_ARMOR[random(sizeof SOUND_ARMOR)], VOL_NORM, ATTN_NORM, 0, 100);
 		set_user_armor(id, min(get_user_armor(id) + 300, 999));
-		UTIL_ScreenFade(id, {0, 255, 0}, 0.6, 0.1, 170);
+		UTIL_ScreenFlash(id, {0, 255, 0});
 	}
 	else if (itemid == g_ItemID[2])
 	{
@@ -75,7 +75,7 @@ public zp_fw_items_select_post(id, itemid, ignorecost)
 		emit_sound(id, CHAN_ITEM, SOUND_ARMOR[random(sizeof SOUND_ARMOR)], VOL_NORM, ATTN_NORM, 0, 100);
 		set_user_armor(id, 999);
 		tig_poison_cure(id);
-		UTIL_ScreenFade(id, {0, 255, 0}, 0.6, 0.1, 170);
+		UTIL_ScreenFlash(id, {0, 255, 0});
 		client_print_color(0, print_team_red, "^4[商城]^1 %s 購買了 ^3AGH999", name);
 	}
 }

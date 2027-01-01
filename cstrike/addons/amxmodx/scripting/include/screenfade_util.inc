@@ -29,7 +29,7 @@ stock FixedUnsigned16(Float:flValue, iScale)
 	return iOutput;
 }
 
-stock UTIL_ScreenFade(id=0,iColor[3]={0,0,0},Float:flFxTime=-1.0,Float:flHoldTime=0.0,iAlpha=0,iFlags=FFADE_IN,bool:bReliable=false,bool:bExternal=false)
+stock UTIL_ScreenFade(id=0,const iColor[3]={0,0,0},Float:flFxTime=-1.0,Float:flHoldTime=0.0,iAlpha=0,iFlags=FFADE_IN,bool:bReliable=false,bool:bExternal=false)
 {
 	if( id && !is_user_connected(id))
 		return;
@@ -89,4 +89,17 @@ stock UTIL_ScreenFade(id=0,iColor[3]={0,0,0},Float:flFxTime=-1.0,Float:flHoldTim
 stock UTIL_FadeToBlack(id,Float:fxtime=3.0,bool:bReliable=false,bool:bExternal=false)
 {
 	UTIL_ScreenFade(id, _, fxtime, fxtime, 255, FFADE_OUT|FFADE_STAYOUT,bReliable,bExternal);
+}
+
+// Short flash that eases in and out, for items and hits
+stock UTIL_ScreenFlash(id, const color[3])
+{
+	UTIL_ScreenFade(id, color, 0.25, 0.3, 110, FFADE_OUT);
+	set_task(0.3, "ScreenFlash_End", id, color, sizeof color);
+}
+
+// The client has one fade at a time, so the way back is sent when the first half is done
+public ScreenFlash_End(const color[3], id)
+{
+	UTIL_ScreenFade(id, color, 0.9, 0.0, 110, FFADE_IN);
 }

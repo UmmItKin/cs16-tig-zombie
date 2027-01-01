@@ -33,9 +33,9 @@ To compile a single plugin: `amxxpc <file.sma> -i<include dir>`. The shared incl
 
 **Plugin model:** each `.sma` is a standalone AMXX plugin that hooks Zombie Plague 5.0 via its forward/API layer (`zp50_items`, `zp50_core`, etc.), not via hardcoded patches. New gameplay features = new plugin + register via `plugins-zp50_ammopacks.ini`.
 
-**Extra items pattern** (see `zp50_item_armor.sma`, `zp50_item_healthkit.sma`): `zp_items_register(name, cost)` in `plugin_init` → gate availability in `zp_fw_items_select_pre` (hide for zombies) → apply effect + feedback in `zp_fw_items_select_post`. Screen feedback goes through the shared `UTIL_ScreenFade` stock.
+**Extra items pattern** (see `zp50_item_armor.sma`, `zp50_item_healthkit.sma`): `zp_items_register(name, cost)` in `plugin_init` → gate availability in `zp_fw_items_select_pre` (hide for zombies) → apply effect + feedback in `zp_fw_items_select_post`. Screen feedback goes through the shared `UTIL_ScreenFlash` stock.
 
-**Shared include — `screenfade_util.inc`:** the only custom include. Provides `UTIL_ScreenFade(id, color[RGB], fxtime, holdtime, alpha)` for the colored screen-fade feedback convention used across items:
+**Shared include — `screenfade_util.inc`:** the only custom include. Provides `UTIL_ScreenFlash(id, color[RGB])`, which eases in and out, for the colored screen-fade feedback convention used across items (and `UTIL_ScreenFade` for anything else):
 - Green `{0,255,0}` = armor (AP)
 - Blue = health (HP)
 

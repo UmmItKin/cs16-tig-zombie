@@ -53,5 +53,5 @@ public zp_fw_items_select_post(id, itemid, ignorecost)
 
 	emit_sound(id, CHAN_ITEM, SOUND_MEDKIT, VOL_NORM, ATTN_NORM, 0, PITCH_NORM);
 	set_user_health(id, min(get_user_health(id) + (tig_skill_has(id, SKILL_BODY) ? HP_GAIN_BODY : HP_GAIN), hp_limit(id)));
-	UTIL_ScreenFade(id, {0, 0, 255}, 0.6, 0.1, 170);
+	UTIL_ScreenFlash(id, {0, 0, 255});
 }

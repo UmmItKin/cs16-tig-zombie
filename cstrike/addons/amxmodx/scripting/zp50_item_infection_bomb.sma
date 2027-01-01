@@ -341,7 +341,7 @@ infection_explode(ent)
 		{
 			set_user_armor(victim, armor - g_armor_count)	
 			emit_sound(victim, CHAN_BODY, g_sound_armor_hit, 1.0, ATTN_NORM, 0, PITCH_NORM)
-			UTIL_ScreenFade(victim, g_infection_bomb_color, 0.6, 0.1, 170);	
+			UTIL_ScreenFlash(victim, g_infection_bomb_color)
 			continue;
 		}
 		

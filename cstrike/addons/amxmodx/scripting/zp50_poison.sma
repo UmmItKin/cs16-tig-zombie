@@ -71,6 +71,8 @@ public native_poison_add(plugin, params)
 public native_poison_cure(plugin, params) cure_poison(get_param(1))
 
 public zp_fw_core_infect(id, attacker) cure_poison(id)
+// The red of becoming a zombie, soft. ZP's own (zp_infect_screen_fade) jumps to solid red.
+public zp_fw_core_infect_post(id, attacker) UTIL_ScreenFlash(id, {155, 0, 0})
 public zp_fw_core_cure(id, attacker) cure_poison(id)
 public client_disconnected(id) cure_poison(id)
 public fw_Killed_Post(id) cure_poison(id)
