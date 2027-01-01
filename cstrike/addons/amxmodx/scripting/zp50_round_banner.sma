@@ -52,8 +52,8 @@ public show_banner()
 	get_players(players, num, "ch") // no bots
 	for (new i = 0; i < num; i++)
 	{
-		// Lower for spectators, who have a black bar there
-		set_dhudmessage(255, 0, blue, -1.0, is_user_alive(players[i]) ? 0.05 : 0.12, 0, 0.0, 1.0, 0.0, 0.0)
+		// Spectators have a black bar there, 66 of 480 high (Spectator.res): stay below it
+		set_dhudmessage(255, 0, blue, -1.0, is_user_alive(players[i]) ? 0.05 : 0.15, 0, 0.0, 1.0, 0.0, 0.0)
 		show_dhudmessage(players[i], "%s", name)
 	}
 }
