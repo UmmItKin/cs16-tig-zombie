@@ -62,6 +62,7 @@ RUN cd ${HLDS_DIR}/cstrike \
  && echo 'linux addons/amxmodx/dlls/amxmodx_mm_i386.so' > addons/metamod/plugins.ini
 
 # 3. YaPB bots: 10 of them, no chat, voice chatter or radio. ZP removes the map objectives, so ignore those too.
+#    They also shoot glass of up to 1000 HP out of their way: zm_long_jump pens them in with 600.
 #    ADD keeps the archive's owner, hence the chown. The archive has train as an empty file, but YaPB saves into it.
 ADD vendor/yapb-4.4.957-linux.tar.xz ${HLDS_DIR}/cstrike/
 USER root
@@ -71,8 +72,8 @@ RUN cd ${HLDS_DIR}/cstrike/addons \
  && install -d -o steam -g steam /vault \
  && ln -s /vault amxmodx/data/vault \
  && echo 'linux addons/yapb/bin/yapb.so' >> metamod/plugins.ini \
- && sed -i -E 's/^(yb_quota) .*/\1 "10"/; s/^(yb_radio_mode|yb_chat) .*/\1 "0"/; s/^(yb_ignore_objectives) .*/\1 "1"/' yapb/conf/yapb.cfg \
- && [ "$(grep -cE '^yb_(quota "10"|radio_mode "0"|chat "0"|ignore_objectives "1")' yapb/conf/yapb.cfg)" = 4 ]
+ && sed -i -E 's/^(yb_quota) .*/\1 "10"/; s/^(yb_radio_mode|yb_chat) .*/\1 "0"/; s/^(yb_ignore_objectives) .*/\1 "1"/; s/^(yb_breakable_health_limit) .*/\1 "1000"/' yapb/conf/yapb.cfg \
+ && [ "$(grep -cE '^yb_(quota "10"|radio_mode "0"|chat "0"|ignore_objectives "1"|breakable_health_limit "1000")' yapb/conf/yapb.cfg)" = 5 ]
 USER steam
 
 # 4. TIG files go on last, so they win over every stock one.
