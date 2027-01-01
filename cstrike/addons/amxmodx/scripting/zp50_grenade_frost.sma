@@ -69,6 +69,7 @@ const NADE_TYPE_FROST = 3333
 const UNIT_SECOND = (1<<12)
 const BREAK_GLASS = 0x01
 const FFADE_IN = 0x0000
+const FFADE_OUT = 0x0001
 const FFADE_STAYOUT = 0x0004
 
 // Custom Forwards
@@ -98,10 +99,6 @@ public plugin_init()
 	
 	RegisterHam(Ham_Player_ResetMaxSpeed, "player", "fw_ResetMaxSpeed_Post", 1)
 	RegisterHamBots(Ham_Player_ResetMaxSpeed, "fw_ResetMaxSpeed_Post", 1)
-	RegisterHam(Ham_TakeDamage, "player", "fw_TakeDamage")
-	RegisterHamBots(Ham_TakeDamage, "fw_TakeDamage")
-	RegisterHam(Ham_TraceAttack, "player", "fw_TraceAttack")
-	RegisterHamBots(Ham_TraceAttack, "fw_TraceAttack")
 	RegisterHam(Ham_Killed, "player", "fw_PlayerKilled")
 	RegisterHamBots(Ham_Killed, "fw_PlayerKilled")
 	register_forward(FM_PlayerPreThink, "fw_PlayerPreThink")
@@ -287,34 +284,6 @@ public fw_ResetMaxSpeed_Post(id)
 	
 	// Prevent from moving
 	set_user_maxspeed(id, 1.0)
-}
-
-// Ham Trace Attack Forward
-public fw_TraceAttack(victim, attacker)
-{
-	// Non-player damage or self damage
-	if (victim == attacker || !is_user_alive(attacker))
-		return HAM_IGNORED;
-	
-	// Block damage while frozen, as it makes killing zombies too easy
-	if (flag_get(g_IsFrozen, victim))
-		return HAM_SUPERCEDE;
-	
-	return HAM_IGNORED;
-}
-
-// Ham Take Damage Forward (needed to block explosion damage too)
-public fw_TakeDamage(victim, inflictor, attacker, Float:damage, damage_type)
-{
-	// Non-player damage or self damage
-	if (victim == attacker || !is_user_alive(attacker))
-		return HAM_IGNORED;
-	
-	// Block damage while frozen, as it makes killing zombies too easy
-	if (flag_get(g_IsFrozen, victim))
-		return HAM_SUPERCEDE;
-	
-	return HAM_IGNORED;
 }
 
 // Ham Player Killed Forward
@@ -509,9 +478,9 @@ set_freeze(victim, attacker = 0)
 	
 	// Add a blue tint to their screen
 	message_begin(MSG_ONE, g_MsgScreenFade, _, victim)
-	write_short(0) // duration
+	write_short(UNIT_SECOND / 4) // duration
 	write_short(0) // hold time
-	write_short(FFADE_STAYOUT) // fade type
+	write_short(FFADE_OUT|FFADE_STAYOUT) // fade type
 	write_byte(0) // red
 	write_byte(50) // green
 	write_byte(200) // blue
