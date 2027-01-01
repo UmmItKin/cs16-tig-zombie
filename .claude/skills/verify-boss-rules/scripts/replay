@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Hold the real plugins against the rules of ../model on private servers. See ../SKILL.md."""
+import os, re, subprocess, sys, time
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[3]
+TIG = ROOT / ".claude/skills/verify-tig-zombie/scripts/tig"
+HITS = 120  # per kind of claw
+MODES = {"Multiple Infection": 0, "Nemesis": 1, "G-Monster": 2}
+LINE = re.compile(r"BR hp=(\d+)>(-?\d+) ap=(\d+)>(\d+) end=(\w+) poison=(\d)>(\d) allow=(\d)>(\d) others=(\d+) mode=(-?\d+)")
+bad = []
+
+
+class Stop(Exception):
+    """The scene could not be set, so nothing was proven."""
+
+
+def run(*cmd, env=None):
+    p = subprocess.run([str(c) for c in cmd], cwd=ROOT, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors="replace")
+    if p.returncode:
+        raise Stop(f"{Path(cmd[0]).name} {' '.join(map(str, cmd[1:4]))} failed:\n{p.stdout[-2000:]}")
+    return p.stdout
+
+
+def say(mark, text):
+    print(f"{mark:<6}{text}", flush=True)
+    if mark == "FAIL":
+        bad.append(text)
+
+
+def until(what, seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if what():
+            return True
+        time.sleep(0.1)
+    return False
+
+
+def rule(kind, hp, hp2, ap, ap2, end, others, poisoned):
+    """The claw rules of BossRules.tla for one hit."""
+    untouched, lost = end == "human" and hp2 == hp, end == "dead" or hp2 < hp
+    if kind in ("Z", "G1"):
+        return ap == 0 or untouched and ap2 < ap
+    if kind == "G2":
+        return untouched and ap2 < ap if ap else (end == "zombie") == (others > 0)
+    left = ap if kind != "N2" else max(ap - (hp - hp2), 0)
+    return end != "zombie" and lost and (end == "dead" or ap2 == left and (kind == "G3" or not poisoned))
+
+
+class Server:
+    def __init__(self):
+        self.id = re.search(r"run (\S+),", run(TIG, "up"))[1]
+        self.env = {**os.environ, "TIG_RUN": self.id}
+
+    def load(self):
+        box = f"tig-verify-{self.id}"
+        run("docker", "cp", HERE / "boss_replay.sma", f"{box}:/tmp/boss_replay.sma")
+        out = run("docker", "exec", box, "sh", "-c", "cd cstrike/addons/amxmodx/scripting && ./amxxpc /tmp/boss_replay.sma -iinclude"
+                  " -o../plugins/boss_replay.amxx; echo 'boss_replay.amxx debug' >> ../configs/plugins-drive.ini")
+        if re.search(r" (error|warning) \d", out):
+            raise Stop(out)
+        self.rcon("changelevel", "zm_toxic_house")  # loads the plugin
+        time.sleep(3)
+        self.tig("wait", "players=10")
+        # The map change itself logs "Default game mode can't be started", which is harmless
+        run("docker", "exec", box, "sh", "-c", "rm -f cstrike/addons/amxmodx/logs/error*")
+        for cvar, value in (("zp_gamemode_delay", 300), ("zp_spawn_protection_time", 0), ("mp_roundtime", 9)):
+            self.rcon(cvar, value)
+
+    def tig(self, *words): return run(TIG, *words, env=self.env)
+    def rcon(self, *words): return self.tig("rcon", *words)
+
+    def mode(self): return re.search(r"mode=(.*) players", self.rcon("tt_state"))[1]
+
+    def players(self):
+        return {int(i): dict(re.findall(r"(\w+)=(\S+)", rest))
+                for i, rest in re.findall(r"^#(\d+) .*?\| (.*)", self.rcon("tt_state"), re.M)}
+
+    def get(self, who, field): return int(self.players()[who][field])
+    def humans(self): return [i for i, p in self.players().items() if p["alive"] == "1" and p["zombie"] == "0"]
+
+    def boss(self, stage="1"):
+        for i, p in self.players().items():
+            if p["stage"] == stage:
+                return i
+        raise Stop(f"no boss at stage {stage}")
+
+    def start(self, mode):
+        self.rcon("sv_restart", "1")
+        time.sleep(3)
+        self.tig("wait", "mode=none players=10")
+        self.rcon("zp_start_game_mode", MODES[mode])
+        if not until(lambda: self.mode() != "none", 5):
+            raise Stop(f"{mode} did not start")
+
+    def claws(self, kind, attacker, where):
+        # 10 per call: a longer answer is cut into packets in the middle of a line
+        self.judge(f"{kind} claws in {where}", kind, "".join(self.rcon("br_claws", attacker, 10) for _ in range(HITS // 10)), HITS)
+
+    def fly(self, command, boss, human, seconds):
+        """Without this a scene that failed would look like a bug that is gone."""
+        self.rcon(command, boss, human)
+        if not until(lambda: "flying=0" not in self.rcon("br_air"), seconds):
+            raise Stop(f"{command}: nothing was thrown")
+
+    def judge(self, title, kind, text, count):
+        lines, broken, ends = list(LINE.finditer(text)), [], {}
+        for line in lines:
+            hp, hp2, ap, ap2, end, p, p2, allow, allow2, others, mode = [x if x.isalpha() else int(x) for x in line.groups()]
+            ends[end] = ends.get(end, 0) + 1
+            if not rule(kind, hp, hp2, ap, ap2, end, others, p2 and not p) or mode >= 0 and allow != allow2:
+                broken.append(line[0])
+        if len(lines) != count:
+            broken.append(f"only {len(lines)} of {count} hits came back")
+        say("FAIL" if broken else "ok", f"{title}: {len(lines)} hits, humans ended as {ends}" + "".join("\n      " + b for b in broken[:5]))
+
+    def g_stages(self, where):
+        who = self.boss()
+        for stage in "123":
+            if stage != "1":
+                self.rcon("br_evolve", who)
+            self.claws("G" + stage, self.boss(stage), where)
+        return who
+
+
+def finding(seen, text): say("seen" if seen else "GONE", text)
+
+
+def infection(s):
+    s.start("Multiple Infection")
+    zombie = next(i for i, p in s.players().items() if p["zombie"] == "1" and p["alive"] == "1")
+    s.claws("Z", zombie, "Multiple Infection")
+    s.rcon("br_boss", s.humans()[0])
+    g3 = s.g_stages("Multiple Infection")
+    victim = s.humans()[0]
+    s.rcon("br_set", victim, 10, 0)
+    s.rcon("br_hit", victim, g3, 1)
+    finding(until(lambda: s.get(victim, "zombie"), 8), "G3PoisonNeverTurns: clawed by G-3 in Multiple Infection, turned by its poison")
+
+
+def nemesis(s):
+    s.start("Nemesis")
+    s.claws("N1", s.boss(), "Nemesis")
+    s.rcon("br_evolve", s.boss())
+    s.claws("N2", s.boss("2"), "Nemesis")
+
+    s.start("Nemesis")
+    n1, victim = s.boss(), s.humans()[0]
+    s.rcon("sv_restart", "60")  # ends the round at once, the next one starts 60 s later
+    if not until(lambda: s.mode() == "none", 3):
+        raise Stop("the round did not end")
+    s.rcon("br_set", victim, 100, 900)
+    s.fly("br_rocket", n1, victim, 50)  # a rocket that hits a neighbour at once is not seen, and N-1 reloads for 15 s
+    finding(until(lambda: s.get(victim, "ap") < 900, 3), "NoRocketAfterRound: a rocket of N-1 took AP after the round")
+
+
+def gmonster(s):
+    s.start("G-Monster")
+    s.g_stages("G-Monster")
+
+    s.start("G-Monster")
+    g, last = s.boss(), s.humans()[0]
+    s.rcon("br_evolve", g)
+    s.rcon("br_last", last)
+    s.rcon("br_set", last, 100, 0)
+    s.judge("G2 claw on the last human", "G2", s.rcon("br_hit", last, g, 5), 1)
+
+    s.start("G-Monster")
+    g = s.boss()
+    s.rcon("br_evolve", g)  # a second grenade
+    for who in s.humans():
+        s.rcon("br_set", who, 100, 900)  # enough AP for the claws of a bot boss
+    turned, poisoned = s.humans()[:2]
+    s.fly("br_throw", g, poisoned, 8)
+    if not until(lambda: s.get(poisoned, "hp") < 100, 6):
+        raise Stop("the first grenade did not poison")
+    s.fly("br_throw", g, turned, 8)
+    s.rcon("br_win", turned, poisoned)
+    p = s.players()
+    if s.mode() != "none" or p[turned]["zombie"] == "1" or p[poisoned]["alive"] == "0":
+        raise Stop("the round had to be over with both humans well and the grenade in the air")
+    finding(until(lambda: s.get(turned, "zombie"), 4), "NoGrenadeAfterRound: a human turned after the round was won")
+    finding(until(lambda: not s.get(poisoned, "alive"), 3), "NoPoisonDeathAfterRound: a human died of poison after the round was won")
+
+
+def part(play):
+    s = None
+    try:
+        s = Server()
+        s.load()
+        play(s)
+        log = subprocess.run([TIG, "doctor"], cwd=ROOT, env=s.env, stdout=subprocess.PIPE, text=True).stdout
+        if "ok    no AMXX error log" not in log:
+            say("FAIL", log)
+    except Stop as e:
+        say("FAIL", f"{play.__name__}: {e}")
+    finally:
+        if s:
+            s.tig("down")
+            print(f"      {play.__name__}: evidence in local/verify/{s.id}", flush=True)
+
+
+PARTS = {f.__name__: f for f in (infection, nemesis, gmonster)}
+with ThreadPoolExecutor(3) as pool:
+    list(pool.map(part, [PARTS[a] for a in sys.argv[1:]] or PARTS.values()))
+sys.exit(bool(bad))
