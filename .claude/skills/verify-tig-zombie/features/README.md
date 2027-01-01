@@ -37,6 +37,6 @@ An H1, one paragraph, then four H2s in this order: `Sub-features`, `How to get t
 Not mapped yet:
 
 - Chat: `/skill`, `/unstuck`, `/vip`, `/buy` and `/guns`, `/zclass`.
-- Zombies: class choice, Hunter jump and wall climb, Nemesis rockets (`R`) and berserk (`G`), G-Monster grenade, Morpheus, Combiner and Boomber, respawn after 3 s.
+- Zombies: class choice, Hunter leap (`Ctrl` + `E`, bots leap when they crouch) and wall climb, Nemesis rockets (`R`) and berserk (`G`), G-Monster grenade, Morpheus, Combiner and Boomber, respawn after 3 s.
 - Humans: night vision, grenades, poison, knife push, free guns for leaders, combo and herb rewards, levels, walking through your own side.
 - Look and sound only, needs a real client: round banner, status HUD, chat tips, boss music, map lights, bullet lights, voices.
