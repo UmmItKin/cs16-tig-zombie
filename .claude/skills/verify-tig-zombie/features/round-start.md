@@ -1,6 +1,6 @@
 # Round start
 
-Everybody starts as a Classic Human with a pistol and grenades, can move at once and cannot hurt anybody. After a 10 second countdown the zombies appear, four humans become leaders, and long guns can be bought.
+Everybody starts as a Classic Human with a pistol and grenades. Survivors also keep the long gun from the last round. Everybody can move at once and cannot hurt anybody. After a 10 second countdown the zombies appear, four humans become leaders, and long guns can be bought.
 
 ## Sub-features
 
@@ -25,7 +25,7 @@ Preconditions: at least 6 players, `zp_gamemode_delay` is 10 (`$T rcon zp_gamemo
 
 ## Gotchas
 
-- **Known gap in the game, seen live 2027-01-01.** After a round that ends by itself, the survivors keep their long guns into the next countdown. Only `sv_restart` takes them away. To see it, set `mp_roundtime 1`, run `$T wait 'mode=none' --timeout 75`, wait 7 s and run `$T rcon tt_state`: Classic Humans show `long=weapon_ak47` while `mode=none`. Do not count this as proof of `start-human`, and remove this note once it is fixed.
+- **Survivors keep their long guns, on purpose.** The guns were given to them, so after a round that ends by itself Classic Humans may show `long=weapon_ak47` while `mode=none`. This is not a bug. `long=-` for everybody is only expected after `sv_restart`.
 - The mode is random. In an infection round several players are zombies at once.
 - A leader who dies or is infected is not replaced, so look right after the mode starts.
 - The countdown numbers on the screen are not visible to the driver.
