@@ -30,12 +30,13 @@
 - [x] 喪屍出現前沒有類別，只有手槍：上一局的長槍會收走，地上的長槍撿不到，商店也不賣槍（指定）
 - [x] 喪屍出現後，Classic Human 可以選長槍；Supporter 和 Leader 一樣隨機抽，並直接送 M4A1（指定）
 - [x] 空中加速 100（`sv_airaccelerate`，指定）
-- [x] 管理員的外型和普通玩家一樣；只有 Leon 和 Claire 有自己的身體（指定）
-- [ ] Ada 和免疫者 Leader 的身體模型（收藏裡沒有，暫時用普通外型）
+- [x] 外型分五種（指定）：普通玩家、管理員、男 Leader（Leon、免疫者）、女 Leader（Claire、Ada）、Supporter。管理員當上 Leader 或 Supporter 時用那一種的外型
+- [x] Supporter 用遊戲 HD 包的 Spetsnaz（收藏裡沒有原版模型）
+- [x] ATK 基數跟槍變：AK-47 是 200%，M4A1 是 150%（指定），其他槍 100%（估計；舊截圖的 MP5 是 68%）。升級和技能再加上去，手榴彈不受槍影響
+- [x] 喪屍出現前機械人不開槍（指定）
 
 ### 男 Leader：Leon
 
-- [x] Leon 自己的身體模型（指定）
 - [x] 手槍一槍打死喪屍
 - [x] 滿血 600 HP
 - [x] 滿甲 500 AP
@@ -47,7 +48,6 @@
 
 ### 女 Leader：Claire
 
-- [x] Claire 自己的身體模型（指定）
 - [x] 手槍一槍打死喪屍
 - [x] 滿血 500 HP
 - [x] 滿甲 600 AP
@@ -110,7 +110,7 @@
 - [x] Infected：Half-Life 2 快速喪屍，400 HP，跑得很快
 - [x] Horde：Half-Life 2 有頭蟹的喪屍，800 HP，走得慢
 - [x] Scarer：Half-Life 2 沒有頭蟹的喪屍，600 HP（作者 2021 年的重製版是 1200，當作頭屍的兩倍血量），很難推開
-- [x] Hunter：Left 4 Dead 的 Hunter，用「Hunter L4D2」插件的數值（指定）：710 HP，速度 290，重力 0.6。蹲下按 E（Ctrl + E）向準星飛撲，每秒一次，有三種撲擊聲；會爬牆
+- [x] Hunter：Left 4 Dead 的 Hunter，用「Hunter L4D2」插件的數值（指定）：710 HP，速度 290，重力 0.6。Ctrl + 跳向準星飛撲，落地就可以再撲（指定），有三種撲擊聲；會爬牆
 - [x] Infected、Horde 和 Scarer 用黃色的手
 - [x] 頭屍開局有一個免費屍彈
 - [x] 剩餘時間到 3:24 之前，SP 少於 100 的喪屍被殺會得到 1 SP
@@ -129,7 +129,7 @@
 - [x] 同類可以互相穿過
 - [x] 黑暗地圖（`zp_lighting "b"`）和霧
 - [x] `rtv` 投票換圖；要 60% 玩家同意（估計）
-- [x] 加入 hkzm 地圖包，共 46 張圖（指定）。代替品：沙包、石頭、燈的模型、`sprites/flame1.spr`，和空的 `de_vegas.wad`（原版找不到）
+- [x] 加入 hkzm 地圖包，共 46 張圖（指定）。代替品：沙包、石頭、燈的模型和 `sprites/flame1.spr`（原版找不到）
 - [x] 出生點太少的地圖會自動補到每隊 16 個，不然最多只能進 1 至 2 人
 - [x] 原本的 7 張 TIG 地圖：toxic_house、toxic_house_mirr、handsome_wing_v2、comp_mp5、brambor、house_5L5_v1、toxic_house_5L5_v1_7。`sprites/fire2.spr` 是代替品（原版的 `xfire2.spr`）
 - [x] 管理員選單：G-Monster、換圖、投票換圖、給 100 SP（估計）、踢出和封鎖
