@@ -16,7 +16,7 @@ This repo does **not** contain a full HLDS/AMXX/ZP install. It holds **only the 
 - Custom player/zombie models and sounds under `cstrike/models/` and `cstrike/sound/`.
 - Tuned config in `cstrike/addons/amxmodx/configs/` (notably `zombieplague.cfg` / `.ini`).
 
-The `Dockerfile` unpacks stock AMXX, Metamod-r, ZP and YaPB from `vendor/`; the network is only for the base images, apt and HLDS (Steam), which stay in cached layers. Do not add other downloads. Never unpack them into `cstrike/`: it holds TIG files only, and `.gitignore` no longer hides stock ones. Personal reference material goes in `local/` (gitignored).
+The `Dockerfile` unpacks stock AMXX, Metamod-r, ZP and YaPB from `vendor/`; the network is only for the base images, apt and HLDS (Steam), which stay in cached layers. Do not add other downloads. Never unpack them into `cstrike/`: it holds TIG files only, and `.gitignore` no longer hides stock ones. Personal reference material goes in `local/` (gitignored, except the public `local/icon/`).
 
 ## Build / run
 
