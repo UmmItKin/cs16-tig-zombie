@@ -21,8 +21,8 @@
 需要 Docker 和 Docker Compose。
 
 ```shell
-git clone https://github.com/ToInfinityGaming/cs16-tig-zombie.git
-cd cs16-tig-zombie
+git clone https://github.com/ToInfinityGaming/TiG-Zombie.git
+cd TiG-Zombie
 cp -v .env.example .env
 ```
 
